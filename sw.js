@@ -1,6 +1,6 @@
 // Service worker FitTrack : met l'app en cache pour qu'elle marche sans réseau (salle sans 4G).
 // Change VERSION à chaque mise à jour de tes fichiers pour forcer le rechargement du cache.
-const VERSION = 'fittrack-v1';
+const VERSION = 'fittrack-v2';
 const FILES = [
   './', './index.html', './app.css', './chart.umd.js', './manifest.webmanifest',
   './inter-400.woff2', './inter-500.woff2', './inter-600.woff2', './inter-700.woff2', './inter-800.woff2',
