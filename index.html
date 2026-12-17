@@ -544,16 +544,40 @@
         </div>
     </div>
 
+    <!-- ==================== FICHE EXERCICE (plein écran mobile, panneau latéral sur grand écran) ==================== -->
+    <div id="ex-sheet" class="fixed inset-0 z-50 hidden" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-950/60 backdrop-blur-sm hidden md:block" onclick="closeExerciseSheet()"></div>
+        <div role="dialog" aria-modal="true" aria-labelledby="ex-sheet-title" class="absolute inset-0 md:left-auto md:w-[480px] bg-slate-50 dark:bg-slate-950 flex flex-col shadow-2xl md:border-l border-slate-200 dark:border-slate-800">
+            <div class="safe-top px-4 pt-4 pb-3 flex items-start gap-3">
+                <div class="min-w-0 flex-1">
+                    <h2 id="ex-sheet-title" class="text-xl font-extrabold leading-snug"></h2>
+                    <p id="ex-sheet-sub" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5"></p>
+                    <div class="mt-2 flex items-center gap-2 flex-wrap">
+                        <span id="ex-sheet-target" class="hidden px-3 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-xs font-extrabold text-indigo-700 dark:text-indigo-200"></span>
+                        <span id="ex-sheet-rest" class="hidden px-3 py-1.5 rounded-full bg-white dark:bg-slate-900 text-xs font-bold tabular-nums"></span>
+                    </div>
+                </div>
+                <button id="ex-sheet-close" onclick="closeExerciseSheet()" aria-label="Fermer la fiche" class="shrink-0 w-11 h-11 rounded-full bg-white dark:bg-slate-900 flex items-center justify-center">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div id="ex-sheet-tabs" role="tablist" aria-label="Fiche exercice" class="mx-4 p-1 rounded-full bg-white dark:bg-slate-900 flex gap-1"></div>
+            <div id="ex-sheet-panel" role="tabpanel" tabindex="0" class="flex-1 overflow-y-auto px-4 py-4 focus:outline-none"></div>
+            <div id="ex-sheet-actions" class="safe-bottom px-4 pt-3 pb-4 flex gap-2 border-t border-slate-200 dark:border-slate-800"></div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL : CRÉER UN EXERCICE ==================== -->
     <div id="custom-exercise-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
         <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
             <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-                <h3 class="text-lg font-extrabold">Créer un exercice</h3>
-                <button onclick="closeModal('custom-exercise-modal')" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                <h3 id="custom-ex-modal-title" class="text-lg font-extrabold">Créer un exercice</h3>
+                <button onclick="closeModal('custom-exercise-modal')" aria-label="Fermer" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                 </button>
             </div>
-            <form onsubmit="saveCustomExercise(event)" class="p-5 space-y-4">
+            <form onsubmit="saveCustomExercise(event)" class="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                <input type="hidden" id="custom-ex-id" value="">
                 <div>
                     <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Nom de l'exercice *</label>
                     <input id="custom-ex-name" type="text" required placeholder="Ex: Pull-over haltère" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:outline-none text-sm">
@@ -583,7 +607,18 @@
                     <input id="custom-ex-submuscle" type="text" placeholder="Ex: Haut des pecs, Bas des pecs..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Conseil d'exécution</label>
+                    <label for="custom-ex-movement" class="block text-xs font-semibold uppercase text-slate-500 mb-1">Animation</label>
+                    <select id="custom-ex-movement" class="w-full min-h-[44px] px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none"></select>
+                </div>
+                <details id="custom-ex-muscles" class="rounded-xl bg-slate-50 dark:bg-slate-800/50 p-3">
+                    <summary class="text-xs font-semibold uppercase text-slate-500 cursor-pointer min-h-[32px] flex items-center">Muscles travaillés</summary>
+                    <p class="mt-2 text-xs font-bold text-slate-500">Principaux</p>
+                    <div id="custom-ex-primary" class="mt-1 flex flex-wrap gap-1.5"></div>
+                    <p class="mt-3 text-xs font-bold text-slate-500">Secondaires</p>
+                    <div id="custom-ex-secondary" class="mt-1 flex flex-wrap gap-1.5"></div>
+                </details>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-500 mb-1">Conseils d'exécution <span class="normal-case font-normal">(un par ligne)</span></label>
                     <textarea id="custom-ex-tip" rows="3" placeholder="Position du dos, tempo, respiration..." class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-sm focus:outline-none resize-none"></textarea>
                 </div>
                 <div class="flex justify-end gap-2 pt-2">
@@ -684,6 +719,213 @@
     <div id="toast-container" class="fixed top-20 right-4 z-50 space-y-2 pointer-events-none"></div>
 
     <!-- ==================== SCRIPT APPLICATIF ==================== -->
+    <!-- ==================== MODULE FTMotion (fourni, intégré tel quel) ==================== -->
+    <script>
+/* FitTrack Motion : animation des exercices (silhouette, amplitude, tempo, muscles).
+   Aucune dépendance. Utilisation :
+     const ctl = FTMotion.mountMovement(element, { movement:'curl', primary:['Biceps'], secondary:['Avant-bras'] });
+     ctl.pause(); ctl.play(); ctl.setSpeed(0.4); ctl.destroy();
+     FTMotion.mountMuscles(element, { primary:[...], secondary:[...] });
+   primary / secondary acceptent les libellés français (« Biceps ») ou les ids (« biceps »). */
+const FTMotion=(()=>{
+const M={trap:'Trapèzes',delt_ant:'Épaule avant',delt_lat:'Épaule milieu',delt_post:'Épaule arrière',pec_up:'Pecs haut',pec_low:'Pecs milieu et bas',biceps:'Biceps',triceps:'Triceps',forearm:'Avant-bras',abs:'Abdos',oblique:'Obliques',upperback:'Haut du dos',lats:'Grand dorsal',lowback:'Lombaires',glute:'Fessiers',glute_med:'Moyen fessier',quad:'Quadriceps',adductor:'Adducteurs',hamstring:'Ischio-jambiers',calf:'Mollets'};
+const LBL=Object.fromEntries(Object.entries(M).map(([k,v])=>[v,k]));
+const ids=l=>(l||[]).map(x=>M[x]?x:LBL[x]).filter(Boolean);
+/* ---------- Mouvements : A = étirement, B = contraction ---------- */
+const seat=[['l',100,252,192,252,8]];
+const PT={
+ incPress:{v:'side',base:{H:[175,240],t:-60,th:80,sh:5},A:{a:75,f:180},B:{a:172,f:176},pr:[['l',177,253,96,206,8],['l',150,250,150,296,5],['d','W',7]],arc:['E','S','W','Coude']},
+ pulldown:{v:'side',base:{H:[140,244],t:-8,th:88,sh:3},A:{a:172,f:178},B:{a:18,f:162},pr:[...seat,['o',190,233,7],['c',138,12,'W'],['d','W',5]],arc:['S','H','E','Épaule']},
+ highRow:{v:'side',base:{H:[140,244],t:4,th:88,sh:3},A:{a:150,f:158},B:{a:-28,f:138},pr:[...seat,['v',250,40,'W']],arc:['S','H','E','Épaule']},
+ shoulderPress:{v:'front',A:{ab:92,fa:178},B:{ab:166,fa:174},pr:[['d','RW',5],['d','LW',5]],arc:['RS','RD','RE','Épaule']},
+ chestRow:{v:'side',base:{H:[130,252],t:28,th:85,sh:-2},A:{a:85,f:85},B:{a:-42,f:62},pr:[['front',.35,.8],['l',95,260,175,260,8],['v',272,140,'W']],arc:['S','H','E','Épaule']},
+ seatedRow:{v:'side',base:{H:[100,262],th:80,sh:62},A:{t:22,a:80,f:80},B:{t:-6,a:-45,f:82},pr:[['l',196,262,204,300,6],['l',60,270,130,270,8],['c',292,284,'W'],['d','W',5]],arc:['S','H','E','Épaule']},
+ lateral:{v:'front',A:{ab:12,fa:16},B:{ab:88,fa:96},pr:[['d','RE',5],['d','LE',5]],arc:['RS','RD','RE','Épaule']},
+ revDeck:{v:'top',A:{ab:4,fa:4},B:{ab:92,fa:92},pr:[['d','RW',5],['d','LW',5]],arc:['RS','RD','RW','Ouverture']},
+ oiseau:{v:'top',uni:1,A:{ab:-30,fa:-30},B:{ab:90,fa:90},pr:[['c',30,170,'RW']],arc:['RS','RD','RW','Ouverture']},
+ cableFly:{v:'front',A:{ab:118,fa:124},B:{ab:-6,fa:-12},pr:[['c',22,24,'LW'],['c',278,24,'RW']],arc:['RS','RD','RE','Épaule']},
+ pullover:{v:'side',base:{H:[140,244],t:-5,th:88,sh:3},A:{a:172,f:262},B:{a:12,f:102},pr:[...seat,['back',.1,1.05],['d','E',6]],arc:['S','H','E','Épaule']},
+ curl:{v:'side',mode:'feet',base:{F:[160,290],a:3},A:{f:6},B:{f:146},pr:[['d','W',7]],arc:['E','S','W','Coude']},
+ hammer:{v:'side',mode:'feet',base:{F:[160,290],a:3},A:{f:6},B:{f:140},pr:[['d','W',6]],arc:['E','S','W','Coude']},
+ ohExt:{v:'side',mode:'feet',base:{F:[160,290],t:14,th:-6,sh:4,a:168},A:{f:-26},B:{f:-190},pr:[['c',40,262,'W']],arc:['E','S','W','Coude']},
+ pushdown:{v:'side',mode:'feet',base:{F:[160,290],t:10,a:-4},A:{f:96},B:{f:2},pr:[['c',196,12,'W'],['d','W',5]],arc:['E','S','W','Coude']},
+ hack:{v:'side',mode:'feet',base:{F:[178,286],t:-22,a:14,f:20},A:{sh:-35,th:86},B:{sh:-4,th:4},pr:[['back',.05,1.05],['l',150,292,215,292,7]],arc:['K','H','A','Genou']},
+ rdl:{v:'side',mode:'feet',base:{F:[165,290]},A:{t:72,th:40,sh:-8,a:-12,f:-12},B:{t:0,th:2,sh:-3,a:0,f:0},pr:[['d','W',8]],arc:['H','S','K','Hanche']},
+ legCurl:{v:'side',base:{H:[140,244],t:-12,th:88},A:{sh:80},B:{sh:-14},pr:[...seat,['back',.1,1],['o',186,232,7],['d','A',8]],arc:['K','H','A','Genou']},
+ legExt:{v:'side',base:{H:[140,244],t:-10,th:86},A:{sh:-6},B:{sh:84},pr:[...seat,['back',.1,1],['d','A',8]],arc:['K','H','A','Genou']},
+ calf:{v:'side',mode:'toe',base:{T0:[196,282],a:4,f:4},A:{ft:28},B:{ft:-42},pr:[['l',172,289,216,289,9]],arc:['A','K','T','Cheville']},
+ crunch:{v:'side',rel:1,base:{H:[150,244],th:88,sh:3,a:158,f:200},A:{t:-8},B:{t:34},pr:[['l',110,252,200,252,8],['d','W',6]],arc:['H','S','K','Tronc']},
+ backExt:{v:'side',rel:1,base:{H:[150,200],th:-45,sh:-45,a:20,f:150},A:{t:168},B:{t:42},pr:[['o',163,207,8],['l',70,262,88,284,7]],arc:['H','S','K','Hanche']},
+ adductor:{v:'front',base:{ab:14,fa:14},A:{lg:34},B:{lg:4},pr:[['d','RK',7],['d','LK',7]],arc:['RH','RHD','RK','Écart']},
+ wrist:{v:'side',base:{H:[120,246],t:40,th:88,sh:3,a:-17,f:90},A:{h:38},B:{h:150},pr:[['l',80,254,170,254,8],['d','Hd',6]],arc:['W','E','Hd','Poignet']},
+ legPress:{v:'side',base:{H:[105,235],t:-50,a:20,f:40,ft:-36},A:{th:172,sh:60},B:{th:128,sh:132},pr:[['back',-.05,1],['plate']],arc:['K','H','A','Genou']}
+};
+
+const R=d=>d*Math.PI/180,dv=a=>[Math.sin(R(a)),Math.cos(R(a))],add=(p,v,s=1)=>[p[0]+v[0]*s,p[1]+v[1]*s],f1=x=>Math.round(x*10)/10;
+const mix=(a,b,k)=>Array.isArray(a)?[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k]:a+(b-a)*k;
+const pose=(pt,k)=>{const A={t:0,a:0,f:0,th:0,sh:0,...pt.base,...pt.A},B={...A,...pt.B},o={};for(const x in A)o[x]=mix(A[x],B[x],k);return o};
+
+const joints=(pt,p)=>{
+ const J={};
+ if(pt.v==='side'){
+  const t=p.t,ft=p.ft||0;
+  if(pt.mode==='toe'){J.T=p.T0;J.A=add(J.T,[Math.cos(R(p.ft)),-Math.sin(R(p.ft))],-16)}
+  if(pt.mode){if(!J.A)J.A=p.F;J.K=add(J.A,dv(p.sh),-48);J.H=add(J.K,dv(p.th),-50)}
+  else{J.H=p.H;J.K=add(J.H,dv(p.th),50);J.A=add(J.K,dv(p.sh),48)}
+  if(!J.T)J.T=add(J.A,[Math.cos(R(ft)),-Math.sin(R(ft))],16);
+  J.u=[Math.sin(R(t)),-Math.cos(R(t))];J.n=[Math.cos(R(t)),Math.sin(R(t))];
+  J.S=add(J.H,J.u,70);J.N=add(J.S,J.u,9);J.C=add(J.S,J.u,22);
+  const r=pt.rel?t:0;
+  J.E=add(J.S,dv(p.a+r),40);J.W=add(J.E,dv(p.f+r),36);J.Hd=add(J.W,dv((p.h??p.f)+r),11);
+ }else{
+  const top=pt.v==='top',y=top?128:110;
+  J.C=top?[150,132]:[150,74];J.NK=[150,98];J.PV=[150,190];J.AB1=[150,148];J.AB2=[150,184];J.UB=[150,114];
+  for(const s of[1,-1]){
+   const k=s>0?'R':'L',rest=pt.uni&&s<0,ab=rest?8:p.ab,fa=rest?8:(p.fa??p.ab),lg=p.lg||3;
+   const Sh=[150+s*(top?40:30),y],E=[Sh[0]+s*40*Math.sin(R(ab)),y+40*Math.cos(R(ab))],W=[E[0]+s*36*Math.sin(R(fa)),E[1]+36*Math.cos(R(fa))];
+   const H=[150+s*15,190],K=[H[0]+s*50*Math.sin(R(lg)),H[1]+50*Math.cos(R(lg))],A=[K[0]+s*48*Math.sin(R(lg*.5)),K[1]+48*Math.cos(R(lg*.5))];
+   Object.assign(J,{[k+'S']:Sh,[k+'E']:E,[k+'W']:W,[k+'H']:H,[k+'K']:K,[k+'A']:A,[k+'D']:[Sh[0],y+50],[k+'HD']:[H[0],H[1]+50],[k+'C1']:[150+s*15,y+15],[k+'C2']:[150+s*15,y+29],[k+'T']:[150+s*12,y-9],[k+'P']:[Sh[0],y-7],[k+'G']:[H[0]+s*10,H[1]-8]});
+  }
+ }
+ return J;
+};
+
+/* Où dessiner chaque muscle : [a,b,de,à,côté] ou [point,décalage,rayon] */
+const SIDE={pec_up:[['H','S',.62,.95,1]],pec_low:[['H','S',.42,.78,1]],abs:[['H','S',.05,.55,1]],oblique:[['H','S',.12,.5,.4]],lats:[['H','S',.35,.85,-1]],upperback:[['H','S',.7,1,-1]],trap:[['H','S',.88,1.1,-.6]],lowback:[['H','S',0,.38,-1]],delt_ant:[['S',4,8]],delt_lat:[['S',0,8]],delt_post:[['S',-4,8]],biceps:[['S','E',.2,.9,-1]],triceps:[['S','E',.2,.9,1]],forearm:[['E','W',.08,.85,0]],quad:[['H','K',.1,.9,-1]],hamstring:[['H','K',.12,.9,1]],adductor:[['H','K',.1,.6,0]],glute:[['H',-8,10]],glute_med:[['H',-3,7]],calf:[['K','A',.1,.55,1]]};
+const FRONT={delt_ant:[['RS',0,9]],delt_lat:[['RS',0,10]],delt_post:[['RS',0,7]],pec_up:[['RC1',0,11]],pec_low:[['RC2',0,11]],trap:[['RT',0,7]],biceps:[['RS','RE',.15,.9,0]],triceps:[['RS','RE',.15,.9,0]],forearm:[['RE','RW',.1,.85,0]],abs:[['AB1','AB2',0,1,0]],oblique:[['RC2',0,6]],quad:[['RH','RK',.1,.9,0]],adductor:[['RH','RK',.05,.6,0]],glute_med:[['RG',0,7]],glute:[['RG',0,8]],calf:[['RK','RA',.1,.5,0]]};
+const TOP={...FRONT,delt_post:[['RP',0,9]],upperback:[['UB',0,13]],pec_up:[],pec_low:[]};
+
+const LN=(a,b,w,x='')=>`<line x1="${f1(a[0])}" y1="${f1(a[1])}" x2="${f1(b[0])}" y2="${f1(b[1])}" stroke-width="${w}" ${x}/>`;
+const CI=(c,r,x='')=>`<circle cx="${f1(c[0])}" cy="${f1(c[1])}" r="${f1(r)}" ${x}/>`;
+
+const overlay=(pt,J,P,Q,c)=>{
+ const T=pt.v==='side'?SIDE:pt.v==='top'?TOP:FRONT;let s='';
+ const one=(m,pri)=>(T[m]||[]).forEach(e=>{
+  const list=pt.v!=='side'&&e[0][0]==='R'?[e,e.map(x=>typeof x==='string'&&x[0]==='R'?'L'+x.slice(1):x)]:[e];
+  if(pt.uni&&list.length>1&&/^(delt|biceps|triceps|forearm)/.test(m))list.pop();
+  const col=pri?'#ff3352':'#ff8a9e',op=pri?1:.55;
+  list.forEach(e=>{
+   if(typeof e[1]==='number'){const n=J.n||[0,0],q=add(J[e[0]],n,e[1]),r=e[2]*(pri?1+.25*c:1);
+    s+=CI(q,r+6,`fill="${col}" fill-opacity="${.2*op}"`)+CI(q,r,`fill="${col}" fill-opacity="${op}"`)}
+   else{const a=J[e[0]],b=J[e[1]],dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,o=[-dy/L*5*e[4],dx/L*5*e[4]];
+    const p1=add(add(a,[dx,dy],e[2]),o),p2=add(add(a,[dx,dy],e[3]),o),w=pri?7+5*c:6;
+    s+=LN(p1,p2,w+9,`stroke="${col}" stroke-opacity="${.2*op}" stroke-linecap="round"`)+LN(p1,p2,w,`stroke="${col}" stroke-opacity="${op}" stroke-linecap="round"`)}
+  })});
+ Q.filter(m=>!P.includes(m)).forEach(m=>one(m,0));P.forEach(m=>one(m,1));
+ return s;
+};
+
+const body=(pt,J)=>{
+ if(pt.v==='side')return LN(J.H,J.K,18)+LN(J.K,J.A,13)+LN(J.A,J.T,8)+LN(J.H,J.S,24)+LN(J.S,J.N,10)+CI(J.C,12)+LN(J.S,J.E,13)+LN(J.E,J.W,11)+LN(J.W,J.Hd,8);
+ let s=pt.v==='front'?`<path d="M${J.RS.map(f1)} L${J.LS.map(f1)} L${J.LH.map(f1)} L${J.RH.map(f1)}Z" stroke-width="16" stroke-linejoin="round"/>`+LN(J.RH,J.RK,17)+LN(J.RK,J.RA,13)+LN(J.LH,J.LK,17)+LN(J.LK,J.LA,13)+LN(J.NK,J.C,10)+CI(J.C,13):`<ellipse cx="150" cy="128" rx="43" ry="16"/>`;
+ s+=LN(J.RS,J.RE,13)+LN(J.RE,J.RW,11)+LN(J.LS,J.LE,13)+LN(J.LE,J.LW,11);
+ if(pt.v==='top')s+=CI(J.C,11);
+ return s;
+};
+const BONES={side:[['H','S'],['S','N'],['S','E'],['E','W'],['W','Hd'],['H','K'],['K','A'],['A','T']],front:[['RS','LS'],['NK','PV'],['RH','LH'],['RS','RE'],['RE','RW'],['LS','LE'],['LE','LW'],['RH','RK'],['RK','RA'],['LH','LK'],['LK','LA']],top:[['RS','LS'],['RS','RE'],['RE','RW'],['LS','LE'],['LE','LW']]};
+const bones=(pt,J,dots)=>BONES[pt.v].map(([a,b])=>LN(J[a],J[b],2)).join('')+CI(J.C,pt.v==='top'?11:12,'style="fill:none;stroke:#5fd4ff;stroke-width:1.5"')+(dots?BONES[pt.v].flat().filter((x,i,a)=>a.indexOf(x)===i).map(x=>CI(J[x],2.2)).join(''):'');
+
+const props=(pt,J)=>(pt.pr||[]).map(p=>{
+ if(p[0]==='l')return LN([p[1],p[2]],[p[3],p[4]],p[5],'class="pr"');
+ if(p[0]==='o')return CI([p[1],p[2]],p[3],'class="pr"');
+ if(p[0]==='c')return LN([p[1],p[2]],J[p[3]],1,'class="cb"')+CI([p[1],p[2]],5,'class="pr"');
+ if(p[0]==='v')return LN([p[1],p[2]],J[p[3]],6,'class="pr"')+CI([p[1],p[2]],6,'class="pr"');
+ if(p[0]==='d')return CI(J[p[1]],p[2],'class="ld"');
+ if(p[0]==='back'||p[0]==='front'){const o=p[0]==='back'?-12:13;return LN(add(add(J.H,J.u,70*p[1]),J.n,o),add(add(J.H,J.u,70*p[2]),J.n,o),8,'class="pr"')}
+ if(p[0]==='plate'){const v=[.81,.59];return LN(add(J.A,v,-22),add(J.A,v,22),7,'class="pr"')}
+ return '';
+}).join('');
+
+const inner=(J,sp)=>{const c=J[sp[0]],a=J[sp[1]],b=J[sp[2]],v1=[a[0]-c[0],a[1]-c[1]],v2=[b[0]-c[0],b[1]-c[1]];
+ return Math.acos(Math.max(-1,Math.min(1,(v1[0]*v2[0]+v1[1]*v2[1])/(Math.hypot(...v1)*Math.hypot(...v2)))))*180/Math.PI};
+const dirAng=(J,sp)=>Math.atan2(J[sp[2]][1]-J[sp[0]][1],J[sp[2]][0]-J[sp[0]][0]);
+
+const AF=[['n','e',100,30,16,20,1],['n','M92 46 L108 46 L110 62 L90 62Z',0,0,0,0,1],['trap','M93 54 Q86 62 72 66 L80 70 L97 66Z'],['delt_lat','M70 64 Q54 64 50 82 Q50 96 54 106 Q57 92 60 84 Q64 72 72 68Z'],['delt_ant','M72 68 Q64 72 60 84 Q57 94 61 102 Q70 90 79 72Z'],['pec_up','M99 68 L80 70 Q71 78 64 94 Q82 85 99 85Z'],['pec_low','M99 85 Q82 85 64 94 Q66 106 77 112 Q91 114 99 110Z'],['biceps','M54 106 Q47 122 50 141 Q56 147 62 141 Q66 122 62 103Z'],['forearm','M50 143 Q43 161 43 185 L52 187 Q60 167 62 143Z'],['n','e',47,196,6,9],['oblique','M80 114 L70 112 Q67 140 74 168 L84 172 Q79 140 82 114Z'],['abs','M99 113 L84 115 Q81 140 85 172 Q92 180 99 183Z'],['n','M74 170 Q86 182 99 186 L99 196 Q86 192 74 180Z'],['quad','M74 180 Q63 202 66 250 Q72 262 85 258 Q94 230 95 198 Q86 190 74 180Z'],['adductor','M95 198 Q94 230 89 250 L99 228 L99 196Z'],['n','e',79,266,9,7],['calf','M70 274 Q63 300 70 338 L80 340 Q88 310 87 274Z'],['n','e',76,348,10,5]];
+const AB=[['n','e',100,30,16,20,1],['n','M92 46 L108 46 L110 62 L90 62Z',0,0,0,0,1],['delt_post','M72 66 Q58 66 54 80 Q60 90 67 93 Q73 80 81 72Z'],['delt_lat','M54 80 Q49 93 54 106 Q61 98 67 93 Q60 90 54 80Z'],['upperback','M81 72 Q73 84 72 99 L93 105 L93 92 Q87 80 81 72Z'],['lats','M72 99 Q65 122 74 152 Q86 158 95 150 L99 132 L99 114 L93 105Z'],['trap','M99 50 L92 52 Q86 62 72 66 L81 72 Q88 80 94 92 L99 112Z'],['lowback','M99 134 L95 150 Q90 166 92 177 L99 179Z'],['triceps','M54 106 Q47 122 50 141 Q56 147 62 141 Q67 122 64 98Z'],['forearm','M50 143 Q43 161 43 185 L52 187 Q60 167 62 143Z'],['n','e',47,196,6,9],['glute_med','M84 176 Q73 171 69 180 Q68 192 72 202 Q74 186 84 176Z'],['glute','M99 181 L84 176 Q72 186 72 203 Q81 217 99 213Z'],['hamstring','M72 206 Q63 230 67 256 L85 260 Q93 238 96 215 Q84 216 72 206Z'],['n','e',77,265,8,6],['calf','M67 272 Q59 298 70 324 L82 328 Q90 300 87 272Z'],['n','M71 326 L82 328 L82 342 L72 342Z'],['n','e',76,348,10,5]];
+const shp=(a,mir)=>{const[m,d,cx,cy,rx,ry,c]=a;if(mir&&c)return '';const k=m==='n'?'class="nt"':`class="mu" data-m="${m}"`;return d==='e'?`<ellipse ${k} cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}"/>`:`<path ${k} d="${d}"/>`};
+const drawA=(id,L)=>{document.getElementById(id).innerHTML=`<g>${L.map(a=>shp(a)).join('')}</g><g transform="translate(200 0) scale(-1 1)">${L.map(a=>shp(a,1)).join('')}</g>`};
+
+const anatSvg=(L,label)=>`<svg class="ftm-anat" viewBox="0 0 200 362" role="img" aria-label="${label}"><g>${L.map(a=>shp(a)).join('')}</g><g transform="translate(200 0) scale(-1 1)">${L.map(a=>shp(a,1)).join('')}</g></svg>`;
+
+const CSS=`.ftm{--ftm-red:#ff3352;--ftm-pink:#ff8a9e;--ftm-cy:#5fd4ff;--ftm-body:#283240;color:#e8edf2;font:14px/1.45 Inter,system-ui,sans-serif}
+.ftm-stage{position:relative;border-radius:14px;background:radial-gradient(80% 70% at 50% 45%,#0f1b26 0%,#080b10 100%);border:1px solid #142231;overflow:hidden}
+.ftm-svg{display:block;width:100%;height:auto;max-height:60vh}
+.ftm-hud{position:absolute;top:10px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;pointer-events:none;font-size:13px;color:#8d97a5}
+.ftm-hud b{display:block;font:600 32px/1 "Chakra Petch",Inter,sans-serif;color:var(--ftm-cy)}
+.ftm-hud .r{text-align:right}.ftm-hud .r b{color:#e8edf2;font-size:17px;line-height:1.2}
+.ftm-phb{display:flex;height:8px;gap:2px;border-radius:4px;overflow:hidden;margin-top:10px}.ftm-phb i{background:#1b2633}.ftm-phb i.on{background:var(--ftm-red)}
+.ftm-phl{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:4px;color:#8d97a5;font-size:13px}.ftm-phl b{color:#e8edf2}
+.ftm-ctl{display:flex;gap:8px;margin-top:10px}.ftm-ctl button{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid #1c2530;background:#121922;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.ftm-ctl button[aria-pressed=true]{border-color:var(--ftm-cy);color:var(--ftm-cy)}
+.ftm-svg .floor{stroke:var(--ftm-cy);stroke-opacity:.25}
+.ftm-svg .gh line{stroke:var(--ftm-cy);stroke-width:2;stroke-opacity:.3;stroke-linecap:round}.ftm-svg .gh circle{fill:none;stroke:var(--ftm-cy);stroke-opacity:.3;stroke-width:2}.ftm-svg .gh.a line{stroke-dasharray:4 5}
+.ftm-svg .bd line{stroke:var(--ftm-body);stroke-linecap:round}.ftm-svg .bd circle,.ftm-svg .bd path,.ftm-svg .bd ellipse{fill:var(--ftm-body);stroke:var(--ftm-body)}
+.ftm-svg .sk line{stroke:var(--ftm-cy);stroke-width:1.2;stroke-opacity:.85}.ftm-svg .sk circle{fill:var(--ftm-cy)}
+.ftm-svg .pr{stroke:#3b4757;fill:#3b4757;stroke-linecap:round}.ftm-svg .cb{stroke:var(--ftm-cy);stroke-width:1.2;stroke-opacity:.55;stroke-dasharray:2 4}.ftm-svg .ld{fill:#6a7a8e}
+.ftm-svg .arc{fill:none;stroke:var(--ftm-cy);stroke-width:2;stroke-opacity:.8}.ftm-svg .ndl{stroke:#fff;stroke-width:2;stroke-linecap:round}
+.ftm-bodies{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ftm-bodies figure{margin:0;text-align:center;color:#8d97a5;font-size:13px}
+.ftm-anat{width:100%;height:auto;max-height:52vh}.ftm-anat .mu{fill:#1a212b;stroke:#0a0d12;stroke-width:1.4;transition:fill .25s}.ftm-anat .mu.s{fill:#8a2c3d}.ftm-anat .mu.p{fill:var(--ftm-red)}.ftm-anat .nt{fill:#323c49}
+.ftm-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.ftm-chip{padding:3px 10px;border-radius:99px;border:1px solid #8a2c3d;color:var(--ftm-pink)}.ftm-chip.p{background:var(--ftm-red);border-color:var(--ftm-red);color:#fff}`;
+let cssDone=false;
+const injectCss=()=>{if(cssDone)return;cssDone=true;const st=document.createElement('style');st.textContent=CSS;document.head.appendChild(st)};
+
+const D=[1.2,.5,2.6,.7],DT=D.reduce((a,b)=>a+b),PHN=['Phase concentrique · 1 s','Contraction','Phase excentrique · 2–3 s','Étirement'];
+const ease=x=>x<.5?2*x*x:1-((-2*x+2)**2)/2;
+const phase=t=>{let x=t%DT,i=0;while(i<3&&x>D[i]){x-=D[i];i++}const p=x/D[i];return {i,k:i===0?ease(p):i===1?1:i===2?1-ease(p):0}};
+
+function mountMovement(el,ex){
+ injectCss();
+ const pt=PT[ex.movement];
+ if(!pt){el.innerHTML='<p class="ftm">Animation indisponible pour cet exercice.</p>';return {play(){},pause(){},toggle(){},setSpeed(){},destroy(){}}}
+ const P=ids(ex.primary),Q=ids(ex.secondary);
+ el.innerHTML=`<div class="ftm"><div class="ftm-stage"><svg class="ftm-svg" viewBox="0 0 300 300" role="img" aria-label="Animation du mouvement"><defs><pattern id="ftm-gr" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="#5fd4ff" stroke-opacity=".06"/></pattern></defs><rect x="-400" y="-400" width="1100" height="1100" fill="url(#ftm-gr)"/><line class="floor" x1="-400" y1="296" x2="700" y2="296"/><g data-r="gh"></g><g data-r="lv"></g></svg>
+ <div class="ftm-hud"><div><span data-r="al"></span><b data-r="av"></b></div><div class="r"><span>Amplitude</span><b data-r="ar"></b></div></div></div>
+ <div class="ftm-phb" data-r="phb">${D.map(d=>`<i style="flex:${d}"></i>`).join('')}</div>
+ <div class="ftm-phl"><span data-r="phn"></span><span>Pointillés : étirement · trait plein : contraction</span></div>
+ <div class="ftm-ctl"><button data-r="play" aria-pressed="true">Pause</button><button data-r="slow" aria-pressed="false">Ralenti</button></div></div>`;
+ const q=r=>el.querySelector(`[data-r="${r}"]`),svg=el.querySelector('svg');
+ const JA=joints(pt,pose(pt,0)),JB=joints(pt,pose(pt,1));
+ q('gh').innerHTML=`<g class="gh a">${bones(pt,JA)}</g><g class="gh">${bones(pt,JB)}</g>`;
+ const arcA=[];for(let k=0;k<=30;k++)arcA.push(dirAng(joints(pt,pose(pt,k/30)),pt.arc));
+ for(let k=1;k<arcA.length;k++){while(arcA[k]-arcA[k-1]>Math.PI)arcA[k]-=2*Math.PI;while(arcA[k]-arcA[k-1]<-Math.PI)arcA[k]+=2*Math.PI}
+ const pts=[JA,JB].flatMap(J=>Object.keys(J).filter(k=>k!=='u'&&k!=='n').map(k=>J[k]));
+ const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys)-14,y1=Math.max(...ys);
+ const sz=Math.max(190,x1-x0+70,y1-y0+70);
+ svg.setAttribute('viewBox',`${f1((x0+x1)/2-sz/2)} ${f1((y0+y1)/2-sz/2)} ${f1(sz)} ${f1(sz)}`);
+ const a0=Math.round(inner(JA,pt.arc)),a1=Math.round(inner(JB,pt.arc));
+ q('al').textContent=pt.arc[3];q('ar').textContent=`${a0}° → ${a1}° · ${Math.abs(a1-a0)}°`;
+ const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ let tt=0,play=!RM,speed=1,raf=0,last=performance.now(),alive=true;
+ const frame=()=>{
+  const ph=phase(tt),J=joints(pt,pose(pt,ph.k)),c=J[pt.arc[0]],now=dirAng(J,pt.arc);
+  q('lv').innerHTML=props(pt,J)+`<g class="bd">${body(pt,J)}</g>`+overlay(pt,J,P,Q,ph.k)+`<g class="sk">${bones(pt,J,1)}</g>`
+   +`<polyline class="arc" points="${arcA.map(a=>f1(c[0]+26*Math.cos(a))+','+f1(c[1]+26*Math.sin(a))).join(' ')}"/>`
+   +LN(c,[c[0]+34*Math.cos(now),c[1]+34*Math.sin(now)],2,'class="ndl"')+CI(c,3,'fill="#fff"');
+  q('av').textContent=Math.round(inner(J,pt.arc))+'°';
+  q('phn').innerHTML=`<b>${PHN[ph.i]}</b>`;
+  [...q('phb').children].forEach((x,i)=>x.classList.toggle('on',i===ph.i));
+ };
+ const loop=t=>{if(!alive)return;const dt=Math.min(.05,(t-last)/1000);last=t;if(play&&!document.hidden&&el.isConnected){tt+=dt*speed;frame()}raf=requestAnimationFrame(loop)};
+ const setPlay=v=>{play=v;q('play').textContent=v?'Pause':'Lecture';q('play').setAttribute('aria-pressed',String(v))};
+ q('play').addEventListener('click',()=>setPlay(!play));
+ q('slow').addEventListener('click',()=>{speed=speed===1?.4:1;q('slow').setAttribute('aria-pressed',String(speed!==1))});
+ setPlay(play);frame();raf=requestAnimationFrame(loop);
+ return {play:()=>setPlay(true),pause:()=>setPlay(false),toggle:()=>setPlay(!play),setSpeed:v=>{speed=v},destroy:()=>{alive=false;cancelAnimationFrame(raf);el.innerHTML=''}};
+}
+
+function mountMuscles(el,ex){
+ injectCss();
+ const P=ids(ex.primary),Q=ids(ex.secondary).filter(m=>!P.includes(m));
+ el.innerHTML=`<div class="ftm"><div class="ftm-bodies"><figure>${anatSvg(AF,'Muscles vus de face')}<figcaption>Face</figcaption></figure><figure>${anatSvg(AB,'Muscles vus de dos')}<figcaption>Dos</figcaption></figure></div>
+ <div class="ftm-chips">${P.map(m=>`<span class="ftm-chip p">${M[m]}</span>`).join('')}${Q.map(m=>`<span class="ftm-chip">${M[m]}</span>`).join('')}</div></div>`;
+ el.querySelectorAll('.mu').forEach(x=>{const m=x.dataset.m;x.classList.toggle('p',P.includes(m));x.classList.toggle('s',Q.includes(m))});
+}
+
+return {mountMovement,mountMuscles,movements:Object.keys(PT),muscles:M};
+})();
+
+    </script>
+
     <script>
         /**
          * ============================================================================
@@ -2549,6 +2791,12 @@
             const headerText = document.getElementById('header-timer-text');
             headerText.textContent = state.timer.isRunning ? formatted : 'Repos';
 
+            const sheetRest = document.getElementById('ex-sheet-rest');
+            if (sheetRest) {
+                sheetRest.classList.toggle('hidden', !state.timer.isRunning);
+                sheetRest.textContent = `Repos ${formatted}${state.timer.isPaused ? ' (pause)' : ''}`;
+            }
+
             // Carte de repos de l'onglet Séance
             const cardTime = document.getElementById('rest-card-time');
             if (state.timer.isRunning && cardTime && !state.timer.isPaused) {
@@ -2808,7 +3056,7 @@
         }
 
         /* ---------- Rendu « doux & arrondi » : un exercice en focus + le programme ---------- */
-        const ui = { focusEx: null, focusSet: null, showNote: false, showTips: false };
+        const ui = { focusEx: null, focusSet: null, showNote: false, showTips: false, openTpl: null };
 
         function resolveFocus() {
             const list = state.activeWorkout.exercises;
@@ -3015,7 +3263,7 @@
                             <h2 class="mt-1 text-xl font-extrabold leading-snug">${escapeHtml(ex.name)}</h2>
                             <div class="mt-2 flex items-center gap-2 flex-wrap">
                                 ${ex.target ? `<span class="px-3 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-xs font-extrabold text-indigo-700 dark:text-indigo-200">${formatTarget(ex.target)}</span>` : ''}
-                                <button onclick="toggleTips()" aria-expanded="${ui.showTips ? 'true' : 'false'}" class="h-8 px-3 rounded-full text-xs font-bold ${ui.showTips ? 'bg-slate-100 text-slate-950' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${ui.showTips ? 'Masquer les conseils' : 'Conseils'}</button>
+                                <button onclick="openExerciseSheet('${ex.exerciseId}', { target: state.activeWorkout.exercises[${exIdx}].target, from: 'session' })" class="min-h-[44px] px-4 rounded-full text-xs font-bold bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300">${hasMovement(def) ? '▶ Mouvement · muscles · conseils' : 'Muscles · conseils'}</button>
                             </div>
                         </div>
                         <button onclick="if (confirm('Retirer cet exercice de la séance ?')) removeExerciseFromWorkout(${exIdx})" aria-label="Retirer l’exercice" class="shrink-0 w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center">
@@ -3436,15 +3684,15 @@
                                 </div>
                                 <span class="text-xs font-medium text-slate-400">${escapeHtml(ex.equipment || (ex.secondary && ex.secondary.length ? '+ ' + ex.secondary.slice(0, 2).join(', ') : 'Libre'))}</span>
                             </div>
-                            <h3 class="text-base font-extrabold">${escapeHtml(ex.name)}</h3>
+                            <h3 class="text-base font-extrabold"><button onclick="openExerciseSheet('${ex.id}', { from: 'library' })" class="text-left min-h-[44px] hover:text-indigo-500">${escapeHtml(ex.name)}${hasMovement(ex) ? ' <span class="text-xs font-bold text-indigo-500">▶</span>' : ''}</button></h3>
                             <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2">${escapeHtml(exerciseSummary(ex))}</p>
                         </div>
                         <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
-                            <button onclick="openExerciseTips('${ex.id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5">
+                            <button onclick="openExerciseSheet('${ex.id}', { from: 'library' })" class="flex-1 min-h-[44px] py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5">
                                 <svg class="w-4 h-4 text-amber-500" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
-                                Conseils
+                                Fiche
                             </button>
-                            <button onclick="addExerciseToWorkout('${ex.id}')" class="flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
+                            <button onclick="addExerciseToWorkout('${ex.id}')" class="flex-1 min-h-[44px] py-2 px-3 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 ${
                                 alreadyInWorkout
                                     ? 'bg-emerald-50 dark:bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
                                     : 'bg-indigo-600 hover:bg-indigo-500 text-white'
@@ -3549,11 +3797,201 @@
             openModal('tips-modal');
         }
 
-        function openCustomExerciseModal() {
-            document.getElementById('custom-ex-name').value = '';
-            document.getElementById('custom-ex-equip').value = '';
-            document.getElementById('custom-ex-submuscle').value = '';
-            document.getElementById('custom-ex-tip').value = '';
+        /**
+         * ============================================================================
+         * 14. FICHE EXERCICE : MOUVEMENT (FTMotion) · MUSCLES · CONSEILS
+         * ============================================================================
+         * Une seule animation active à la fois : le contrôleur est détruit à chaque
+         * changement d'onglet et à la fermeture. La fiche ne touche jamais à la séance,
+         * au minuteur ni aux données.
+         */
+        const MOVEMENT_LABELS = {
+            incPress: 'Développé incliné', pulldown: 'Tirage vertical', highRow: 'High row (tirage haut)',
+            shoulderPress: 'Développé épaules', chestRow: 'Rowing poitrine appuyée', seatedRow: 'Rowing assis (poulie basse)',
+            lateral: 'Élévations latérales', revDeck: 'Reverse pec deck', oiseau: 'Oiseau unilatéral',
+            cableFly: 'Écarté à la poulie', pullover: 'Pullover', curl: 'Curl biceps', hammer: 'Curl marteau',
+            ohExt: 'Extension triceps au-dessus de la tête', pushdown: 'Extension triceps à la poulie (pushdown)',
+            hack: 'Hack squat', rdl: 'Soulevé de terre roumain', legCurl: 'Leg curl', legExt: 'Leg extension',
+            calf: 'Mollets', crunch: 'Crunch', backExt: 'Extension lombaire', adductor: 'Adducteurs / abducteurs',
+            wrist: 'Curl poignet', legPress: 'Presse à cuisses'
+        };
+        const movementLabel = id => MOVEMENT_LABELS[id] || id;
+        const hasMovement = def => !!(def && def.movement && FTMotion.movements.includes(def.movement));
+
+        const sheet = { open: false, exId: null, target: null, from: '', tab: 'tips', ctl: null, lastFocus: null };
+
+        function sheetTabs(def) {
+            const tabs = [];
+            if (hasMovement(def)) tabs.push(['movement', 'Mouvement']);
+            tabs.push(['muscles', 'Muscles'], ['tips', 'Conseils']);
+            return tabs;
+        }
+
+        function openExerciseSheet(exerciseId, opts = {}) {
+            const def = getExerciseDef(exerciseId);
+            if (!def) { showToast('Exercice introuvable dans la bibliothèque.'); return; }
+            stopSheetAnimation();
+            sheet.exId = exerciseId;
+            sheet.target = opts.target || null;
+            sheet.from = opts.from || '';
+            const tabs = sheetTabs(def);
+            sheet.tab = tabs.some(t => t[0] === opts.tab) ? opts.tab : tabs[0][0];
+            if (!sheet.open) sheet.lastFocus = document.activeElement;
+            sheet.open = true;
+            const el = document.getElementById('ex-sheet');
+            el.classList.remove('hidden');
+            el.setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            renderExerciseSheet();
+            document.getElementById('ex-sheet-close').focus();
+        }
+
+        function closeExerciseSheet() {
+            if (!sheet.open) return;
+            stopSheetAnimation();
+            sheet.open = false;
+            const el = document.getElementById('ex-sheet');
+            el.classList.add('hidden');
+            el.setAttribute('aria-hidden', 'true');
+            document.getElementById('ex-sheet-panel').innerHTML = '';
+            document.body.style.overflow = '';
+            if (sheet.lastFocus && sheet.lastFocus.isConnected) sheet.lastFocus.focus();
+        }
+
+        function stopSheetAnimation() {
+            if (sheet.ctl) { sheet.ctl.destroy(); sheet.ctl = null; }
+        }
+
+        function renderExerciseSheet() {
+            const def = getExerciseDef(sheet.exId);
+            if (!def) { closeExerciseSheet(); return; }
+            const tabs = sheetTabs(def);
+            if (!tabs.some(t => t[0] === sheet.tab)) sheet.tab = tabs[0][0];
+
+            document.getElementById('ex-sheet-title').textContent = def.name;
+            const sub = [def.muscle, (def.primary || []).join(', ')].filter(Boolean).join(' · ');
+            document.getElementById('ex-sheet-sub').textContent = sub;
+            const tgt = document.getElementById('ex-sheet-target');
+            tgt.textContent = sheet.target ? formatTarget(sheet.target) : '';
+            tgt.classList.toggle('hidden', !sheet.target);
+
+            document.getElementById('ex-sheet-tabs').innerHTML = tabs.map(([id, label]) => `
+                <button role="tab" id="ex-tab-${id}" aria-controls="ex-sheet-panel" aria-selected="${sheet.tab === id}" tabindex="${sheet.tab === id ? 0 : -1}"
+                    onclick="setSheetTab('${id}')"
+                    class="flex-1 min-h-[44px] rounded-full text-sm font-bold transition-colors ${sheet.tab === id ? 'bg-indigo-600 text-white' : 'text-slate-500 dark:text-slate-400'}">${label}</button>`).join('');
+
+            const actions = [];
+            if (sheet.from === 'library') {
+                const inWorkout = state.activeWorkout.exercises.some(a => a.exerciseId === def.id);
+                actions.push(inWorkout
+                    ? `<span class="flex-1 min-h-[44px] flex items-center justify-center rounded-full bg-white dark:bg-slate-900 text-sm font-bold text-slate-500 dark:text-slate-400">✓ Dans la séance</span>`
+                    : `<button onclick="addExerciseToWorkout('${def.id}'); renderExerciseSheet();" class="flex-1 min-h-[44px] rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">+ Ajouter à la séance</button>`);
+            }
+            actions.push(`<button onclick="openCustomExerciseModal('${def.id}')" class="flex-1 min-h-[44px] rounded-full bg-white dark:bg-slate-900 text-sm font-bold">Modifier l’exercice</button>`);
+            document.getElementById('ex-sheet-actions').innerHTML = actions.join('');
+
+            mountSheetTab();
+        }
+
+        function setSheetTab(tab) {
+            if (tab === sheet.tab) return;
+            sheet.tab = tab;
+            renderExerciseSheet();
+        }
+
+        function mountSheetTab() {
+            stopSheetAnimation();
+            const def = getExerciseDef(sheet.exId);
+            const panel = document.getElementById('ex-sheet-panel');
+            panel.setAttribute('aria-labelledby', 'ex-tab-' + sheet.tab);
+            panel.innerHTML = '';
+            const data = { movement: def.movement, primary: def.primary || [], secondary: def.secondary || [] };
+
+            if (sheet.tab === 'movement') {
+                const host = document.createElement('div');
+                panel.appendChild(host);
+                sheet.ctl = FTMotion.mountMovement(host, data);
+                if (def.amplitude) {
+                    const p = document.createElement('p');
+                    p.className = 'mt-3 text-sm text-slate-600 dark:text-slate-300';
+                    p.innerHTML = `<strong>Amplitude :</strong> ${escapeHtml(def.amplitude)}`;
+                    panel.appendChild(p);
+                }
+            } else if (sheet.tab === 'muscles') {
+                if (data.primary.length === 0 && data.secondary.length === 0) {
+                    panel.innerHTML = `<p class="text-sm text-slate-500 dark:text-slate-400">Aucun muscle associé à cet exercice. Touche <strong>« Modifier l’exercice »</strong> pour en choisir.</p>`;
+                } else {
+                    const host = document.createElement('div');
+                    panel.appendChild(host);
+                    FTMotion.mountMuscles(host, data);
+                }
+            } else {
+                const tips = tipsList(def);
+                panel.innerHTML = `
+                    <div class="space-y-3 text-sm">
+                        ${def.amplitude ? `<div class="p-4 rounded-[20px] bg-white dark:bg-slate-900"><p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Amplitude complète</p><p class="mt-1 leading-relaxed">${escapeHtml(def.amplitude)}</p></div>` : ''}
+                        ${tips.length ? `<div class="p-4 rounded-[20px] bg-white dark:bg-slate-900"><p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Conseils</p><ul class="mt-1.5 space-y-1.5 list-disc pl-4 leading-relaxed">${tips.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>` : ''}
+                        ${!def.amplitude && !tips.length ? '<p class="text-slate-500 dark:text-slate-400">Pas encore de conseils pour cet exercice.</p>' : ''}
+                    </div>`;
+            }
+        }
+
+        // Clavier : Échap ferme (la fenêtre la plus haute d'abord), flèches pour les onglets
+        document.addEventListener('keydown', (e) => {
+            if (!sheet.open) return;
+            if (e.key === 'Escape') {
+                const modal = document.querySelector('#custom-exercise-modal.flex');
+                if (modal) closeModal('custom-exercise-modal'); else closeExerciseSheet();
+                e.preventDefault();
+                return;
+            }
+            const tab = e.target.closest && e.target.closest('[role="tab"]');
+            if (!tab || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
+            const tabs = sheetTabs(getExerciseDef(sheet.exId)).map(t => t[0]);
+            let i = tabs.indexOf(sheet.tab);
+            if (e.key === 'ArrowRight') i = (i + 1) % tabs.length;
+            if (e.key === 'ArrowLeft') i = (i - 1 + tabs.length) % tabs.length;
+            if (e.key === 'Home') i = 0;
+            if (e.key === 'End') i = tabs.length - 1;
+            e.preventDefault();
+            setSheetTab(tabs[i]);
+            document.getElementById('ex-tab-' + tabs[i]).focus();
+        });
+
+        /* ---------- Créer / modifier un exercice : animation et muscles ---------- */
+        function renderMusclePicker(containerId, selected) {
+            const set = new Set((selected || []).map(x => FTMotion.muscles[x] || x));
+            document.getElementById(containerId).innerHTML = Object.values(FTMotion.muscles).map(label => `
+                <label class="inline-flex items-center gap-1.5 min-h-[44px] px-3 rounded-full bg-slate-100 dark:bg-slate-800 text-xs font-semibold cursor-pointer has-[:checked]:bg-indigo-600 has-[:checked]:text-white">
+                    <input type="checkbox" value="${escapeHtml(label)}" ${set.has(label) ? 'checked' : ''} class="w-4 h-4 accent-indigo-600">${escapeHtml(label)}
+                </label>`).join('');
+        }
+
+        function pickedMuscles(containerId) {
+            return [...document.querySelectorAll(`#${containerId} input:checked`)].map(i => i.value);
+        }
+
+        function openCustomExerciseModal(editId) {
+            const ex = editId ? getExerciseDef(editId) : null;
+            document.getElementById('custom-ex-id').value = ex ? ex.id : '';
+            document.getElementById('custom-ex-modal-title').textContent = ex ? 'Modifier l’exercice' : 'Créer un exercice';
+            document.getElementById('custom-ex-name').value = ex ? ex.name : '';
+            document.getElementById('custom-ex-equip').value = ex ? (ex.equipment || '') : '';
+            document.getElementById('custom-ex-submuscle').value = ex ? (ex.subMuscle || '') : '';
+            const muscleSel = document.getElementById('custom-ex-muscle');
+            if (ex && ex.muscle && ![...muscleSel.options].some(o => o.value === ex.muscle)) muscleSel.add(new Option(ex.muscle, ex.muscle));
+            muscleSel.value = ex ? ex.muscle : 'Pectoraux';
+            document.getElementById('custom-ex-tip').value = ex
+                ? (Array.isArray(ex.tips) ? ex.tips.join('\n') : ((ex.tips && ex.tips.execution) || ''))
+                : '';
+            const mv = document.getElementById('custom-ex-movement');
+            mv.innerHTML = '<option value="">Aucune animation</option>' + FTMotion.movements
+                .map(id => [id, movementLabel(id)]).sort((x, y) => x[1].localeCompare(y[1], 'fr'))
+                .map(([id, label]) => `<option value="${id}">${escapeHtml(label)}</option>`).join('');
+            mv.value = ex && ex.movement && FTMotion.movements.includes(ex.movement) ? ex.movement : '';
+            renderMusclePicker('custom-ex-primary', ex ? ex.primary : []);
+            renderMusclePicker('custom-ex-secondary', ex ? ex.secondary : []);
+            document.getElementById('custom-ex-muscles').open = !!ex;
             openModal('custom-exercise-modal');
         }
 
@@ -3561,20 +3999,48 @@
             event.preventDefault();
             const name = document.getElementById('custom-ex-name').value.trim();
             if (!name) return;
+            const muscle = document.getElementById('custom-ex-muscle').value;
+            const movement = document.getElementById('custom-ex-movement').value;
+            const primary = pickedMuscles('custom-ex-primary');
+            const secondary = pickedMuscles('custom-ex-secondary').filter(m => !primary.includes(m));
+            const tipText = document.getElementById('custom-ex-tip').value.trim();
+            const editId = document.getElementById('custom-ex-id').value;
+            const existing = editId ? getExerciseDef(editId) : null;
+
+            if (existing) {
+                Object.assign(existing, {
+                    name, muscle, muscleGroup: muscle,
+                    subMuscle: document.getElementById('custom-ex-submuscle').value.trim(),
+                    equipment: document.getElementById('custom-ex-equip').value.trim(),
+                    movement, primary, secondary
+                });
+                if (Array.isArray(existing.tips) || !existing.tips) {
+                    existing.tips = tipText ? tipText.split('\n').map(t => t.trim()).filter(Boolean) : [];
+                } else {
+                    existing.tips = { ...existing.tips, execution: tipText || existing.tips.execution };
+                }
+                // Le nom et le groupe suivent dans la séance en cours et les programmes (l'historique n'est pas touché)
+                [...state.activeWorkout.exercises, ...state.templates.flatMap(t => t.exercises || [])].forEach(e => {
+                    if (e.exerciseId === existing.id) { e.name = name; e.muscle = muscle; }
+                });
+                saveState();
+                closeModal('custom-exercise-modal');
+                if (sheet.open && sheet.exId === existing.id) renderExerciseSheet();
+                if (state.activeTab === 'exercises') renderExerciseLibrary();
+                if (state.activeTab === 'workout') renderActiveWorkout();
+                showToast(`Exercice « ${name} » mis à jour !`, 'success');
+                return;
+            }
 
             const newEx = {
                 id: 'custom-' + Date.now(),
                 name,
-                muscle: document.getElementById('custom-ex-muscle').value,
-                muscleGroup: document.getElementById('custom-ex-muscle').value,
+                muscle,
+                muscleGroup: muscle,
                 subMuscle: document.getElementById('custom-ex-submuscle').value.trim(),
                 equipment: document.getElementById('custom-ex-equip').value.trim() || 'Libre',
-                tips: {
-                    setup: 'Maintiens le buste gainé et une position stable avant de démarrer.',
-                    execution: document.getElementById('custom-ex-tip').value.trim() || 'Contrôle la phase excentrique (descente) et contracte volontairement le muscle ciblé.',
-                    breathing: 'Expire pendant l’effort, inspire sur la phase de retour.',
-                    mistake: 'Évite les à-coups et garde une amplitude maîtrisée.'
-                }
+                movement, primary, secondary,
+                tips: tipText ? tipText.split('\n').map(t => t.trim()).filter(Boolean) : ['Contrôle la phase excentrique (descente) et contracte volontairement le muscle ciblé.']
             };
 
             state.exercises.unshift(newEx);
@@ -4048,13 +4514,32 @@
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${t.exercises.map(e => escapeHtml(e.name)).join(' • ')}</p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="toggleTemplateDetail('${t.id}')" aria-expanded="${ui.openTpl === t.id}" class="min-h-[44px] px-3 rounded-xl text-xs font-bold text-slate-600 dark:text-slate-300">${ui.openTpl === t.id ? 'Fermer' : 'Détail'}</button>
                         <button onclick="startTemplate('${t.id}')" class="px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold">▶ Lancer</button>
                         <button onclick="deleteTemplate('${t.id}')" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-500" title="Supprimer">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
                 </div>
+                ${ui.openTpl === t.id ? `
+                <div class="-mt-1 mb-1 ml-2 pl-3 border-l-2 border-indigo-600/40 space-y-1">
+                    ${(t.exercises || []).map((e, i) => `
+                        <button onclick="openExerciseSheet('${e.exerciseId}', { target: getTemplateTarget('${t.id}', ${i}), from: 'program' })" class="w-full min-h-[44px] flex items-center justify-between gap-2 px-3 rounded-xl text-left hover:bg-slate-100 dark:hover:bg-slate-800">
+                            <span class="min-w-0 text-sm font-semibold truncate">${i + 1}. ${escapeHtml((getExerciseDef(e.exerciseId) || e).name)}${e.superset ? ' <span class="text-[11px] text-violet-400">· superset</span>' : ''}</span>
+                            <span class="shrink-0 text-[11px] font-bold text-slate-500 dark:text-slate-400">${e.target ? formatTarget(e.target).replace(' · repos ', ' · ') : (e.sets || []).length + ' séries'}</span>
+                        </button>`).join('')}
+                </div>` : ''}
             `).join('');
+        }
+
+        function toggleTemplateDetail(id) {
+            ui.openTpl = ui.openTpl === id ? null : id;
+            renderTemplatesList();
+        }
+
+        function getTemplateTarget(tplId, i) {
+            const t = state.templates.find(x => x.id === tplId);
+            return t && t.exercises[i] ? t.exercises[i].target || null : null;
         }
 
         /* ---------- Calendrier & régularité ---------- */
