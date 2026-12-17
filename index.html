@@ -115,6 +115,9 @@
                 </div>
             </div>
 
+            <!-- Prochaine séance du cycle Haut A → Bas A → Haut B → Bas B -->
+            <div id="next-session"></div>
+
             <!-- Carte de repos intégrée -->
             <div id="rest-card"></div>
 
@@ -425,6 +428,16 @@
                 </div>
             </div>
 
+            <!-- Programmes : import JSON -->
+            <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-3">
+                <div>
+                    <h3 class="text-base font-bold">Programmes</h3>
+                    <p class="text-xs text-slate-500 dark:text-slate-400">Ajoute ou mets à jour des exercices et des programmes à partir d’un JSON. Ton historique n’est jamais modifié.</p>
+                </div>
+                <p id="programs-summary" class="text-xs font-semibold px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300"></p>
+                <button onclick="openImportProgramsModal()" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold transition-colors">Importer des programmes (JSON)</button>
+            </div>
+
             <!-- Sauvegarde & données (déplacée dans Profil) -->
             <div class="bg-white dark:bg-slate-900 rounded-2xl p-4 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-sm space-y-4">
                 <div>
@@ -554,6 +567,9 @@
                             <option>Jambes</option>
                             <option>Épaules</option>
                             <option>Bras</option>
+                            <option>Biceps</option>
+                            <option>Triceps</option>
+                            <option>Avant-bras</option>
                             <option>Abdos</option>
                         </select>
                     </div>
@@ -621,6 +637,28 @@
                     </div>
                 </div>
                 <div id="plates-result"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL : IMPORTER DES PROGRAMMES (JSON) ==================== -->
+    <div id="import-programs-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/60 backdrop-blur-sm">
+        <div class="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-800 shadow-2xl overflow-hidden">
+            <div class="p-5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-extrabold">Importer des programmes</h3>
+                <button onclick="closeModal('import-programs-modal')" aria-label="Fermer" class="p-2 rounded-xl text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                </button>
+            </div>
+            <div class="p-5 space-y-3">
+                <label for="import-programs-text" class="block text-xs text-slate-500 dark:text-slate-400">Colle un JSON avec <code>exercises</code> et/ou <code>programs</code>. Les éléments sont ajoutés ou mis à jour par <code>id</code>.</label>
+                <textarea id="import-programs-text" rows="10" spellcheck="false" placeholder='{ "version": 1, "exercises": [ … ], "programs": [ … ] }' class="w-full px-3 py-2.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500 resize-y"></textarea>
+                <p id="import-programs-result" class="text-sm"></p>
+            </div>
+            <div class="p-4 bg-slate-50 dark:bg-slate-800/50 border-t border-slate-100 dark:border-slate-800 flex flex-wrap justify-end gap-2">
+                <button onclick="fillProgramExample()" class="mr-auto px-3 py-2 rounded-xl text-xs font-semibold text-slate-500 dark:text-slate-400">Voir le programme Haut/Bas</button>
+                <button onclick="closeModal('import-programs-modal')" class="px-4 py-2 rounded-xl bg-slate-200 dark:bg-slate-700 text-sm font-semibold">Fermer</button>
+                <button onclick="runProgramImport()" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold">Importer</button>
             </div>
         </div>
     </div>
@@ -1050,6 +1088,1065 @@
          * 3. ÉTAT GLOBAL DE L'APPLICATION & PERSISTANCE LOCALSTORAGE
          * ============================================================================
          */
+        /**
+         * ============================================================================
+         * 2 bis. PROGRAMME HAUT/BAS : DONNÉES, VERSION DU STATE, IMPORT
+         * ============================================================================
+         */
+        // Version de la structure des données. Passer à 2 déclenche la migration (ajout du programme).
+        const SCHEMA_VERSION = 2;
+
+        // Programme Haut A / Bas A / Haut B / Bas B (préchargé au 1er lancement après la mise à jour)
+        const PROGRAM_DATA_V1 = {
+ "version": 1,
+ "exercises": [
+  {
+   "id": "developpe-incline-au-smith",
+   "name": "Développé incliné au Smith",
+   "muscleGroup": "Pectoraux",
+   "primary": [
+    "Pecs haut"
+   ],
+   "secondary": [
+    "Épaule avant",
+    "Triceps"
+   ],
+   "movement": "incPress",
+   "amplitude": "De la barre au contact du haut des pecs jusqu’aux bras presque tendus.",
+   "tips": [
+    "Banc incliné à environ 30°.",
+    "Omoplates serrées et basses, pieds bien ancrés au sol.",
+    "Descends la barre vers le haut des pecs, sous les clavicules.",
+    "Coudes à environ 45–60° du buste, jamais à 90°."
+   ]
+  },
+  {
+   "id": "tirage-vertical-prise-large",
+   "name": "Tirage vertical prise large",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Grand dorsal"
+   ],
+   "secondary": [
+    "Biceps",
+    "Haut du dos",
+    "Épaule arrière"
+   ],
+   "movement": "pulldown",
+   "amplitude": "Des bras tendus en haut, dos étiré, jusqu’à la barre au haut des pecs.",
+   "tips": [
+    "Poitrine haute, buste légèrement penché en arrière.",
+    "Pense à tirer les coudes vers les hanches, pas à tirer avec les mains.",
+    "Amène la barre jusqu’au haut des pecs.",
+    "Remonte de façon contrôlée, jusqu’à l’étirement complet."
+   ]
+  },
+  {
+   "id": "developpe-militaire-machine",
+   "name": "Développé militaire machine",
+   "muscleGroup": "Épaules",
+   "primary": [
+    "Épaule avant"
+   ],
+   "secondary": [
+    "Épaule milieu",
+    "Triceps",
+    "Pecs haut"
+   ],
+   "movement": "shoulderPress",
+   "amplitude": "Des poignées au niveau du menton jusqu’aux bras presque tendus.",
+   "tips": [
+    "Dossier incliné bien en appui, sans cambrer le bas du dos.",
+    "Départ avec les poignées à hauteur du menton.",
+    "Pousse sans verrouiller brutalement les coudes en haut."
+   ]
+  },
+  {
+   "id": "rowing-poitrine-appuyee-coudes-ecartes",
+   "name": "Rowing poitrine appuyée, coudes écartés",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Haut du dos",
+    "Épaule arrière"
+   ],
+   "secondary": [
+    "Grand dorsal",
+    "Biceps",
+    "Trapèzes"
+   ],
+   "movement": "chestRow",
+   "amplitude": "Des bras tendus, omoplates écartées, jusqu’aux poignées au bas des pecs.",
+   "tips": [
+    "Torse collé au coussin du début à la fin.",
+    "Coudes écartés à environ 60–70° du buste.",
+    "Tire vers le bas des pecs et serre les omoplates 1 seconde."
+   ]
+  },
+  {
+   "id": "elevations-laterales-machine",
+   "name": "Élévations latérales machine",
+   "muscleGroup": "Épaules",
+   "primary": [
+    "Épaule milieu"
+   ],
+   "secondary": [
+    "Trapèzes"
+   ],
+   "movement": "lateral",
+   "amplitude": "Des bras le long du corps jusqu’à la hauteur des épaules.",
+   "tips": [
+    "Ce sont les coudes qui mènent le mouvement, pas les mains.",
+    "Monte jusqu’à hauteur des épaules, pas plus haut.",
+    "Bras légèrement fléchis, épaules basses, loin des oreilles.",
+    "Descente lente en 2 à 3 secondes. La dernière série peut aller à l’échec."
+   ]
+  },
+  {
+   "id": "reverse-pec-deck",
+   "name": "Reverse pec deck",
+   "muscleGroup": "Épaules",
+   "primary": [
+    "Épaule arrière"
+   ],
+   "secondary": [
+    "Haut du dos"
+   ],
+   "movement": "revDeck",
+   "amplitude": "Des bras tendus devant toi jusqu’à l’alignement avec les épaules.",
+   "tips": [
+    "Poignées à hauteur des épaules, bras légèrement fléchis.",
+    "Pense à écarter les mains loin de toi.",
+    "Ne serre pas les omoplates : sinon, ce sont les trapèzes qui travaillent."
+   ]
+  },
+  {
+   "id": "curl-barre",
+   "name": "Curl barre",
+   "muscleGroup": "Biceps",
+   "primary": [
+    "Biceps"
+   ],
+   "secondary": [
+    "Avant-bras"
+   ],
+   "movement": "curl",
+   "amplitude": "Des bras presque tendus jusqu’à la barre près des épaules.",
+   "tips": [
+    "Coudes fixes contre le corps.",
+    "Aucun élan du buste.",
+    "Descente complète, bras presque tendus."
+   ]
+  },
+  {
+   "id": "extension-triceps-au-dessus-de-la-tete-poulie-corde",
+   "name": "Extension triceps au-dessus de la tête (poulie, corde)",
+   "muscleGroup": "Triceps",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": [],
+   "movement": "ohExt",
+   "amplitude": "Des mains derrière la tête, triceps étiré, jusqu’aux bras tendus.",
+   "tips": [
+    "Dos à la poulie, un pied devant l’autre.",
+    "Coudes pointés vers l’avant et fixes.",
+    "Cherche un étirement profond derrière la tête, puis tends complètement.",
+    "C’est l’exercice qui cible le chef long, la plus grosse portion du triceps."
+   ]
+  },
+  {
+   "id": "hack-squat",
+   "name": "Hack squat",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Quadriceps",
+    "Fessiers"
+   ],
+   "secondary": [
+    "Adducteurs"
+   ],
+   "movement": "hack",
+   "amplitude": "Des jambes presque tendues jusqu’aux cuisses parallèles à la plateforme, ou plus bas.",
+   "tips": [
+    "Pieds à largeur d’épaules, au milieu de la plateforme.",
+    "Descends au moins jusqu’à avoir les cuisses parallèles à la plateforme.",
+    "Genoux dans l’axe des pieds.",
+    "Pousse à travers tout le pied et ne verrouille pas les genoux en haut."
+   ]
+  },
+  {
+   "id": "souleve-de-terre-roumain",
+   "name": "Soulevé de terre roumain",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Ischio-jambiers",
+    "Fessiers"
+   ],
+   "secondary": [
+    "Lombaires",
+    "Avant-bras"
+   ],
+   "movement": "rdl",
+   "amplitude": "Debout jusqu’à la charge à mi-tibia, dos plat, puis retour debout.",
+   "tips": [
+    "Genoux légèrement fléchis et fixes pendant tout le mouvement.",
+    "Recule les hanches au lieu de pencher le buste.",
+    "Dos plat, charge collée aux jambes.",
+    "Descends jusqu’à sentir l’étirement des ischios (environ mi-tibia), puis remonte en poussant les hanches vers l’avant."
+   ]
+  },
+  {
+   "id": "leg-curl-assis-ou-allonge",
+   "name": "Leg curl (assis ou allongé)",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Ischio-jambiers"
+   ],
+   "secondary": [
+    "Mollets"
+   ],
+   "movement": "legCurl",
+   "amplitude": "Des jambes presque tendues jusqu’aux talons ramenés sous le siège.",
+   "tips": [
+    "Aligne l’axe de la machine avec ton genou.",
+    "Garde les hanches collées au siège ou au banc.",
+    "Marque 1 seconde de contraction, puis descends lentement."
+   ]
+  },
+  {
+   "id": "leg-extension",
+   "name": "Leg extension",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Quadriceps"
+   ],
+   "secondary": [],
+   "movement": "legExt",
+   "amplitude": "Des genoux pliés à environ 90° jusqu’aux jambes tendues.",
+   "tips": [
+    "Aligne l’axe de la machine avec ton genou.",
+    "Pause d’1 seconde jambes tendues, en serrant les quadriceps.",
+    "Descente lente, sans laisser la charge retomber."
+   ]
+  },
+  {
+   "id": "mollets-debout",
+   "name": "Mollets debout",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Mollets"
+   ],
+   "secondary": [],
+   "movement": "calf",
+   "amplitude": "Du talon le plus bas possible jusqu’à la pointe des pieds.",
+   "tips": [
+    "Amplitude totale : talon le plus bas possible, puis monte sur la pointe des pieds.",
+    "Pause de 2 secondes en bas, en étirement, pour supprimer le rebond.",
+    "Genoux tendus mais pas verrouillés."
+   ]
+  },
+  {
+   "id": "crunch-leste-a-la-machine",
+   "name": "Crunch lesté à la machine",
+   "muscleGroup": "Abdos",
+   "primary": [
+    "Abdos"
+   ],
+   "secondary": [
+    "Obliques"
+   ],
+   "movement": "crunch",
+   "amplitude": "Du buste droit jusqu’à l’enroulement complet du dos.",
+   "tips": [
+    "Enroule la colonne vertèbre par vertèbre.",
+    "Souffle pendant la montée.",
+    "Ne tire pas avec les bras : ce sont les abdos qui ramènent la charge."
+   ]
+  },
+  {
+   "id": "avant-bras-curl-poignet-curl-poignet-inverse",
+   "name": "Avant-bras : curl poignet + curl poignet inversé",
+   "muscleGroup": "Avant-bras",
+   "primary": [
+    "Avant-bras"
+   ],
+   "secondary": [],
+   "movement": "wrist",
+   "amplitude": "Du poignet fléchi vers le bas jusqu’à l’enroulement complet vers le haut.",
+   "tips": [
+    "Avant-bras posés sur les cuisses ou un banc, seuls les poignets bougent.",
+    "Amplitude complète : laisse la barre rouler jusqu’au bout des doigts.",
+    "En alternative : farmer walk ou suspension à la barre, le plus longtemps possible."
+   ]
+  },
+  {
+   "id": "developpe-incline-aux-halteres",
+   "name": "Développé incliné aux haltères",
+   "muscleGroup": "Pectoraux",
+   "primary": [
+    "Pecs haut"
+   ],
+   "secondary": [
+    "Épaule avant",
+    "Triceps"
+   ],
+   "movement": "incPress",
+   "amplitude": "Des haltères au niveau de la poitrine jusqu’aux bras tendus.",
+   "tips": [
+    "Banc incliné à environ 30°.",
+    "Descends les haltères jusqu’à un bon étirement des pecs.",
+    "Les haltères se rapprochent en haut, sans s’entrechoquer."
+   ]
+  },
+  {
+   "id": "high-row-unilateral-machine",
+   "name": "High row unilatéral (machine)",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Grand dorsal"
+   ],
+   "secondary": [
+    "Haut du dos",
+    "Biceps"
+   ],
+   "movement": "highRow",
+   "amplitude": "Du bras tendu en haut jusqu’au coude à côté de la hanche.",
+   "tips": [
+    "Laisse le bras monter pour bien étirer le dorsal en haut.",
+    "Ramène le coude vers la hanche en suivant la trajectoire courbe.",
+    "Le buste reste fixe, sans rotation."
+   ]
+  },
+  {
+   "id": "ecarte-a-la-poulie-du-haut-vers-le-bas",
+   "name": "Écarté à la poulie, du haut vers le bas",
+   "muscleGroup": "Pectoraux",
+   "primary": [
+    "Pecs milieu et bas"
+   ],
+   "secondary": [
+    "Pecs haut",
+    "Épaule avant"
+   ],
+   "movement": "cableFly",
+   "amplitude": "Des bras ouverts en haut jusqu’aux mains réunies devant le bas du ventre.",
+   "tips": [
+    "Poulies réglées en haut, buste légèrement penché vers l’avant.",
+    "Bras légèrement fléchis, coudes fixes.",
+    "Les mains se rejoignent devant le bas du ventre.",
+    "Remonte lentement jusqu’à l’étirement."
+   ]
+  },
+  {
+   "id": "rowing-poulie-basse",
+   "name": "Rowing poulie basse",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Grand dorsal",
+    "Haut du dos"
+   ],
+   "secondary": [
+    "Biceps",
+    "Épaule arrière"
+   ],
+   "movement": "seatedRow",
+   "amplitude": "Des bras tendus, buste légèrement penché, jusqu’aux mains au niveau du nombril.",
+   "tips": [
+    "Buste droit et fixe, poitrine haute.",
+    "Tire vers le nombril, coudes près du corps.",
+    "Laisse les épaules avancer en fin de retour pour étirer, sans arrondir le dos."
+   ]
+  },
+  {
+   "id": "pullover-machine",
+   "name": "Pullover machine",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Grand dorsal"
+   ],
+   "secondary": [
+    "Triceps",
+    "Pecs milieu et bas"
+   ],
+   "movement": "pullover",
+   "amplitude": "Des bras au-dessus de la tête jusqu’aux coudes le long du corps.",
+   "tips": [
+    "Coudes bien calés dans les coussinets.",
+    "Pense à amener les coudes vers les hanches, pas à pousser avec les mains.",
+    "Amplitude complète, avec un étirement en haut."
+   ]
+  },
+  {
+   "id": "oiseau-unilateral-a-la-poulie",
+   "name": "Oiseau unilatéral à la poulie",
+   "muscleGroup": "Épaules",
+   "primary": [
+    "Épaule arrière"
+   ],
+   "secondary": [
+    "Haut du dos"
+   ],
+   "movement": "oiseau",
+   "amplitude": "Du bras croisé devant toi jusqu’à l’alignement avec l’épaule.",
+   "tips": [
+    "Poulie à hauteur d’épaule, câble attrapé avec la main opposée.",
+    "Bras presque tendu, ouvre vers l’arrière dans un plan horizontal.",
+    "Le buste ne tourne pas."
+   ]
+  },
+  {
+   "id": "curl-marteau",
+   "name": "Curl marteau",
+   "muscleGroup": "Biceps",
+   "primary": [
+    "Biceps",
+    "Avant-bras"
+   ],
+   "secondary": [],
+   "movement": "hammer",
+   "amplitude": "Des bras presque tendus jusqu’aux haltères près des épaules.",
+   "tips": [
+    "Prise neutre, pouces vers le haut.",
+    "Coudes fixes, montée vers l’épaule ou vers le menton.",
+    "Travaille le brachial et le brachio-radial, donc aussi le grip."
+   ]
+  },
+  {
+   "id": "extension-triceps-a-la-poulie-haute-pushdown",
+   "name": "Extension triceps à la poulie haute (pushdown)",
+   "muscleGroup": "Triceps",
+   "primary": [
+    "Triceps"
+   ],
+   "secondary": [],
+   "movement": "pushdown",
+   "amplitude": "Des coudes pliés à environ 90° jusqu’aux bras complètement tendus.",
+   "tips": [
+    "Coudes collés au corps et fixes.",
+    "Tends complètement en bas et contracte 1 seconde.",
+    "Remonte jusqu’à environ 90°, sans que les coudes avancent."
+   ]
+  },
+  {
+   "id": "presse-inclinee",
+   "name": "Presse inclinée",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Quadriceps",
+    "Fessiers"
+   ],
+   "secondary": [
+    "Adducteurs",
+    "Ischio-jambiers"
+   ],
+   "movement": "legPress",
+   "amplitude": "Des genoux près de la poitrine, bassin collé, jusqu’aux jambes presque tendues.",
+   "tips": [
+    "Dos et bassin collés au dossier.",
+    "Pieds au milieu de la plateforme, largeur d’épaules.",
+    "Descends tant que le bassin ne décolle pas.",
+    "Ne verrouille pas les genoux en haut."
+   ]
+  },
+  {
+   "id": "extension-lombaire",
+   "name": "Extension lombaire",
+   "muscleGroup": "Dos",
+   "primary": [
+    "Lombaires",
+    "Fessiers"
+   ],
+   "secondary": [
+    "Ischio-jambiers"
+   ],
+   "movement": "backExt",
+   "amplitude": "Du buste penché vers le sol jusqu’à l’alignement avec les jambes.",
+   "tips": [
+    "Dos neutre, mouvement au niveau des hanches.",
+    "Remonte jusqu’à l’alignement du corps, sans hyperextension.",
+    "Tu peux tenir un disque contre la poitrine pour progresser."
+   ]
+  },
+  {
+   "id": "adducteurs-et-abducteurs-machine-optionnel",
+   "name": "Adducteurs et abducteurs machine (optionnel)",
+   "muscleGroup": "Jambes",
+   "primary": [
+    "Adducteurs",
+    "Moyen fessier"
+   ],
+   "secondary": [],
+   "movement": "adductor",
+   "amplitude": "Des jambes écartées au maximum jusqu’aux genoux qui se rejoignent (et l’inverse pour l’abducteur).",
+   "tips": [
+    "À faire seulement s’il te reste du temps.",
+    "Mouvement contrôlé, pause d’1 seconde en fin de course.",
+    "Pour l’abducteur, penche légèrement le buste vers l’avant pour mieux cibler les fessiers."
+   ]
+  }
+ ],
+ "programs": [
+  {
+   "id": "tpl-haut-a",
+   "name": "Haut A",
+   "type": "Force",
+   "order": 1,
+   "focus": "Pecs haut, dos, épaules et bras, avec des charges lourdes.",
+   "exercises": [
+    {
+     "exerciseId": "developpe-incline-au-smith",
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "restSec": 150,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "tirage-vertical-prise-large",
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "restSec": 150,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "developpe-militaire-machine",
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 10,
+     "restSec": 150,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "rowing-poitrine-appuyee-coudes-ecartes",
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "restSec": 120,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "elevations-laterales-machine",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "reverse-pec-deck",
+     "sets": 2,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "curl-barre",
+     "sets": 2,
+     "repsMin": 8,
+     "repsMax": 10,
+     "restSec": 90,
+     "supersetWithNext": true
+    },
+    {
+     "exerciseId": "extension-triceps-au-dessus-de-la-tete-poulie-corde",
+     "sets": 2,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    }
+   ]
+  },
+  {
+   "id": "tpl-bas-a",
+   "name": "Bas A",
+   "type": "Force",
+   "order": 2,
+   "focus": "Quadriceps, ischio-jambiers et fessiers, avec des charges lourdes.",
+   "exercises": [
+    {
+     "exerciseId": "hack-squat",
+     "sets": 3,
+     "repsMin": 6,
+     "repsMax": 8,
+     "restSec": 180,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "souleve-de-terre-roumain",
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 10,
+     "restSec": 150,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "leg-curl-assis-ou-allonge",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "leg-extension",
+     "sets": 2,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "mollets-debout",
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "crunch-leste-a-la-machine",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "avant-bras-curl-poignet-curl-poignet-inverse",
+     "sets": 2,
+     "repsMin": 15,
+     "repsMax": 20,
+     "restSec": 60,
+     "supersetWithNext": false
+    }
+   ]
+  },
+  {
+   "id": "tpl-haut-b",
+   "name": "Haut B",
+   "type": "Hypertrophie",
+   "order": 3,
+   "focus": "Plus de volume et de répétitions pour le haut du corps.",
+   "exercises": [
+    {
+     "exerciseId": "developpe-incline-aux-halteres",
+     "sets": 3,
+     "repsMin": 8,
+     "repsMax": 12,
+     "restSec": 120,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "high-row-unilateral-machine",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 120,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "ecarte-a-la-poulie-du-haut-vers-le-bas",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "rowing-poulie-basse",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 120,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "elevations-laterales-machine",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "pullover-machine",
+     "sets": 2,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "oiseau-unilateral-a-la-poulie",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 60,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "curl-marteau",
+     "sets": 2,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": true
+    },
+    {
+     "exerciseId": "extension-triceps-a-la-poulie-haute-pushdown",
+     "sets": 2,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    }
+   ]
+  },
+  {
+   "id": "tpl-bas-b",
+   "name": "Bas B",
+   "type": "Hypertrophie",
+   "order": 4,
+   "focus": "Plus de volume pour les jambes, plus les lombaires.",
+   "exercises": [
+    {
+     "exerciseId": "presse-inclinee",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 150,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "leg-curl-assis-ou-allonge",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "extension-lombaire",
+     "sets": 3,
+     "repsMin": 10,
+     "repsMax": 12,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "leg-extension",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "mollets-debout",
+     "sets": 3,
+     "repsMin": 12,
+     "repsMax": 15,
+     "restSec": 90,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "adducteurs-et-abducteurs-machine-optionnel",
+     "sets": 2,
+     "repsMin": 15,
+     "repsMax": 15,
+     "restSec": 60,
+     "supersetWithNext": false
+    },
+    {
+     "exerciseId": "avant-bras-curl-poignet-curl-poignet-inverse",
+     "sets": 2,
+     "repsMin": 15,
+     "repsMax": 20,
+     "restSec": 60,
+     "supersetWithNext": false
+    }
+   ]
+  }
+ ]
+};
+
+        // Mouvements polyarticulaires (+2,5 kg) ; tout le reste = isolation (+1 kg)
+        const COMPOUND_MOVEMENTS = new Set(['incPress', 'pulldown', 'shoulderPress', 'chestRow', 'hack', 'rdl', 'highRow', 'seatedRow', 'legPress', 'squat', 'deadlift', 'benchPress', 'row']);
+        const COMPOUND_WORDS = /(d[ée]velopp[ée]|tirage|rowing|squat|presse|soulev[ée]|deadlift|traction|pull-up|dips|militaire|convergente)/i;
+        const ISOLATION_WORDS = /([ée]cart[ée]|[ée]l[ée]vation|curl|extension|pec deck|mollet|crunch|pullover|oiseau|adducteur|abducteur)/i;
+
+        // Groupes musculaires affichés dans les filtres (les nouveaux groupes s'ajoutent automatiquement)
+        const BASE_MUSCLE_GROUPS = ['Pectoraux', 'Dos', 'Épaules', 'Jambes', 'Bras', 'Biceps', 'Triceps', 'Avant-bras', 'Abdos'];
+
+        function normName(s) {
+            return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+        }
+
+        function getExerciseDef(id) {
+            return state.exercises.find(e => e.id === id) || null;
+        }
+
+        function isCompound(def, fallbackName = '') {
+            if (def && def.movement) return COMPOUND_MOVEMENTS.has(def.movement);
+            const name = (def && def.name) || fallbackName;
+            return COMPOUND_WORDS.test(name) && !ISOLATION_WORDS.test(name);
+        }
+
+        // Conseils sous forme de liste, quel que soit le format (ancien objet ou nouveau tableau)
+        function tipsList(ex) {
+            if (!ex || !ex.tips) return [];
+            if (Array.isArray(ex.tips)) return ex.tips;
+            const t = ex.tips;
+            return [t.setup, t.execution, t.breathing, t.mistake ? `À éviter : ${t.mistake}` : ''].filter(Boolean);
+        }
+
+        function exerciseSummary(ex) {
+            if (!ex) return '';
+            if (ex.amplitude) return ex.amplitude;
+            if (ex.tips && !Array.isArray(ex.tips) && ex.tips.execution) return ex.tips.execution;
+            return tipsList(ex)[0] || '';
+        }
+
+        function muscleGroups() {
+            const present = [...new Set(state.exercises.map(e => e.muscle).filter(Boolean))];
+            const ordered = BASE_MUSCLE_GROUPS.filter(m => present.includes(m));
+            return [...ordered, ...present.filter(m => !ordered.includes(m)).sort()];
+        }
+
+        function formatRest(sec) {
+            sec = Math.round(Number(sec) || 0);
+            if (sec < 60) return `${sec} s`;
+            const m = Math.floor(sec / 60), s = sec % 60;
+            return s ? `${m} min ${String(s).padStart(2, '0')}` : `${m} min`;
+        }
+
+        function formatTarget(t) {
+            if (!t) return '';
+            const reps = t.repsMin === t.repsMax ? `${t.repsMax}` : `${t.repsMin}–${t.repsMax}`;
+            return `${t.sets} × ${reps} · repos ${formatRest(t.restSec)}`;
+        }
+
+        /**
+         * Ajoute ou met à jour exercices et programmes par id, sans jamais toucher à l'historique.
+         * Retourne un résumé des changements.
+         */
+        function importProgramData(data) {
+            if (!data || typeof data !== 'object') throw new Error('Le JSON doit être un objet.');
+            const exercises = Array.isArray(data.exercises) ? data.exercises : [];
+            const programs = Array.isArray(data.programs) ? data.programs : [];
+            if (exercises.length === 0 && programs.length === 0) throw new Error('Aucun « exercises » ni « programs » trouvé.');
+
+            const res = { exAdded: 0, exUpdated: 0, prAdded: 0, prUpdated: 0, skipped: 0 };
+            const idMap = {};
+
+            exercises.forEach(e => {
+                if (!e || !e.id || !e.name) { res.skipped++; return; }
+                // Même id, sinon même nom : on enrichit au lieu de dupliquer
+                const existing = getExerciseDef(e.id) || state.exercises.find(x => normName(x.name) === normName(e.name));
+                const group = e.muscleGroup || (existing && existing.muscle) || 'Autre';
+                const fields = {
+                    muscleGroup: group,
+                    muscle: group,
+                    primary: Array.isArray(e.primary) ? e.primary : [],
+                    secondary: Array.isArray(e.secondary) ? e.secondary : [],
+                    movement: e.movement || (existing && existing.movement) || '',
+                    amplitude: e.amplitude || (existing && existing.amplitude) || '',
+                    tips: Array.isArray(e.tips) && e.tips.length ? e.tips : ((existing && existing.tips) || [])
+                };
+                if (existing) {
+                    Object.assign(existing, fields);
+                    if (existing.id === e.id) existing.name = e.name;
+                    if (!existing.subMuscle && fields.primary[0]) existing.subMuscle = fields.primary[0];
+                    idMap[e.id] = existing.id;
+                    res.exUpdated++;
+                } else {
+                    state.exercises.push({ id: e.id, name: e.name, subMuscle: fields.primary[0] || '', equipment: e.equipment || '', ...fields });
+                    idMap[e.id] = e.id;
+                    res.exAdded++;
+                }
+            });
+
+            programs.forEach(p => {
+                if (!p || !p.id || !p.name || !Array.isArray(p.exercises)) { res.skipped++; return; }
+                const tplExercises = p.exercises.map(pe => {
+                    const id = idMap[pe.exerciseId] || pe.exerciseId;
+                    const def = getExerciseDef(id);
+                    if (!def) { res.skipped++; return null; }
+                    const sets = Math.max(1, parseInt(pe.sets) || 3);
+                    const repsMin = Math.max(1, parseInt(pe.repsMin) || parseInt(pe.repsMax) || 8);
+                    const repsMax = Math.max(repsMin, parseInt(pe.repsMax) || repsMin);
+                    const restSec = Math.max(10, parseInt(pe.restSec) || state.settings.restSet);
+                    return {
+                        exerciseId: id,
+                        name: def.name,
+                        muscle: def.muscle,
+                        subMuscle: def.subMuscle || '',
+                        superset: !!pe.supersetWithNext,
+                        target: { sets, repsMin, repsMax, restSec },
+                        sets: Array.from({ length: sets }, () => ({ weight: 0, reps: repsMin }))
+                    };
+                }).filter(Boolean);
+
+                const tpl = {
+                    id: p.id,
+                    name: p.name,
+                    type: p.type || '',
+                    order: Number(p.order) > 0 ? Number(p.order) : null,
+                    focus: p.focus || '',
+                    exercises: tplExercises
+                };
+                const idx = state.templates.findIndex(t => t.id === p.id);
+                if (idx >= 0) { state.templates[idx] = tpl; res.prUpdated++; }
+                else { state.templates.push(tpl); res.prAdded++; }
+            });
+
+            saveState();
+            return res;
+        }
+
+        function importSummaryText(r) {
+            const ex = r.exAdded + r.exUpdated, pr = r.prAdded + r.prUpdated;
+            let txt = `${ex} exercice${ex > 1 ? 's' : ''}, ${pr} programme${pr > 1 ? 's' : ''} importé${pr > 1 || ex > 1 ? 's' : ''}`;
+            const det = [];
+            if (r.exUpdated) det.push(`${r.exUpdated} exercice${r.exUpdated > 1 ? 's' : ''} mis à jour`);
+            if (r.prUpdated) det.push(`${r.prUpdated} programme${r.prUpdated > 1 ? 's' : ''} mis à jour`);
+            if (r.skipped) det.push(`${r.skipped} élément${r.skipped > 1 ? 's' : ''} ignoré${r.skipped > 1 ? 's' : ''}`);
+            return det.length ? `${txt} (${det.join(', ')})` : txt;
+        }
+
+        // Migration : complète les anciennes données sans rien écraser
+        function migrateState() {
+            let version = 1;
+            try { version = Number(localStorage.getItem(STORAGE_KEYS.SCHEMA)) || 1; } catch (e) { }
+            // Champ muscleGroup sur les exercices existants
+            state.exercises.forEach(e => { if (!e.muscleGroup && e.muscle) e.muscleGroup = e.muscle; });
+            if (version < 2) {
+                try {
+                    const r = importProgramData(PROGRAM_DATA_V1);
+                    console.info('FitTrack : migration v2 –', importSummaryText(r));
+                } catch (err) {
+                    console.error('Migration du programme impossible :', err);
+                    return;
+                }
+            }
+            state.schemaVersion = SCHEMA_VERSION;
+            try { localStorage.setItem(STORAGE_KEYS.SCHEMA, String(SCHEMA_VERSION)); } catch (e) { }
+            saveState();
+        }
+
+        /* ---------- Rotation des séances Haut A → Bas A → Haut B → Bas B ---------- */
+        function getCyclePrograms() {
+            return state.templates.filter(t => Number(t.order) > 0).sort((a, b) => a.order - b.order);
+        }
+
+        function cycleProgramOf(wk, cycle) {
+            return cycle.find(c => wk.templateId && c.id === wk.templateId)
+                || (!wk.templateId ? cycle.find(c => normName(c.name) === normName(wk.name)) : null)
+                || null;
+        }
+
+        function getNextCycleProgram() {
+            const cycle = getCyclePrograms();
+            if (cycle.length === 0) return null;
+            // Ordre de clôture (heure de fin), puis ordre d'enregistrement en cas d'égalité
+            const sorted = state.history
+                .map((wk, i) => ({ wk, i, t: new Date(wk.endedAt || wk.date).getTime() || 0 }))
+                .sort((a, b) => (b.t - a.t) || (b.i - a.i))
+                .map(x => x.wk);
+            for (const wk of sorted) {
+                const t = cycleProgramOf(wk, cycle);
+                if (t) return cycle[(cycle.indexOf(t) + 1) % cycle.length];
+            }
+            return cycle[0];
+        }
+
+        function renderNextSession() {
+            const el = document.getElementById('next-session');
+            if (!el) return;
+            const next = getNextCycleProgram();
+            const hasProgress = state.activeWorkout.exercises.some(ex => ex.sets.some(s => s.done));
+            if (!next || hasProgress) { el.innerHTML = ''; return; }
+            const loaded = state.activeWorkout.templateId === next.id && state.activeWorkout.exercises.length > 0;
+            const others = state.templates.filter(t => t.id !== next.id);
+            const chip = t => `<button onclick="startTemplate('${t.id}')" class="shrink-0 h-9 px-3.5 rounded-full text-xs font-bold ${state.activeWorkout.templateId === t.id ? 'bg-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${escapeHtml(t.name)}</button>`;
+
+            // Une séance de programme est déjà chargée : version compacte pour laisser la place à la séance
+            if (state.activeWorkout.templateId && state.activeWorkout.exercises.length > 0) {
+                el.innerHTML = `
+                    <div class="bg-white dark:bg-slate-900 rounded-[24px] px-4 py-3 space-y-2.5">
+                        <div class="flex items-center justify-between gap-3">
+                            <p class="text-sm text-slate-500 dark:text-slate-400">Prochaine séance : <strong class="text-slate-900 dark:text-slate-100">${escapeHtml(next.name)}</strong></p>
+                            ${loaded ? '<span class="shrink-0 text-xs font-bold text-indigo-600 dark:text-indigo-300">✓ chargée</span>'
+                                : `<button onclick="startTemplate('${next.id}')" class="shrink-0 h-9 px-4 rounded-full bg-indigo-600 text-white text-xs font-bold">Lancer</button>`}
+                        </div>
+                        ${others.length ? `<div class="flex gap-1.5 overflow-x-auto">${others.map(chip).join('')}</div>` : ''}
+                    </div>`;
+                return;
+            }
+
+            el.innerHTML = `
+                <div class="bg-white dark:bg-slate-900 rounded-[28px] p-5 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs font-bold text-indigo-600 dark:text-indigo-300">Prochaine séance</p>
+                            <h2 class="mt-0.5 text-2xl font-extrabold leading-tight">${escapeHtml(next.name)}</h2>
+                            <p class="mt-1 text-xs text-slate-500 dark:text-slate-400">${next.type ? escapeHtml(next.type) + ' · ' : ''}${next.exercises.length} exercices${next.focus ? ' · ' + escapeHtml(next.focus) : ''}</p>
+                        </div>
+                    </div>
+                    ${loaded
+                        ? `<p class="text-sm font-bold text-slate-500 dark:text-slate-400">✓ Chargée ci-dessous, il ne reste qu’à démarrer.</p>`
+                        : `<button onclick="startTemplate('${next.id}')" class="w-full h-12 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white text-[15px] font-extrabold transition-colors">Lancer ${escapeHtml(next.name)}</button>`}
+                    ${others.length ? `
+                        <div class="flex items-center gap-1.5 flex-wrap">
+                            <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Ou choisir :</span>
+                            ${others.map(chip).join('')}
+                        </div>` : ''}
+                </div>`;
+        }
+
+        /* ---------- Fenêtre d'import de programmes (JSON) ---------- */
+        function openImportProgramsModal() {
+            document.getElementById('import-programs-text').value = '';
+            document.getElementById('import-programs-result').textContent = '';
+            openModal('import-programs-modal');
+        }
+
+        function fillProgramExample() {
+            document.getElementById('import-programs-text').value = JSON.stringify(PROGRAM_DATA_V1, null, 2);
+        }
+
+        function runProgramImport() {
+            const out = document.getElementById('import-programs-result');
+            const raw = document.getElementById('import-programs-text').value.trim();
+            if (!raw) { out.textContent = 'Colle d’abord un JSON dans la zone.'; out.className = 'text-sm font-semibold text-amber-500'; return; }
+            try {
+                const r = importProgramData(JSON.parse(raw));
+                const txt = importSummaryText(r);
+                out.textContent = `✓ ${txt}`;
+                out.className = 'text-sm font-semibold text-emerald-500';
+                showToast(txt, 'success');
+                renderProgramsSummary();
+            } catch (err) {
+                out.textContent = err instanceof SyntaxError
+                    ? 'JSON invalide : vérifie les guillemets, virgules et accolades.'
+                    : `Import impossible : ${err.message || 'format inconnu'}`;
+                out.className = 'text-sm font-semibold text-rose-400';
+            }
+        }
+
+        function renderProgramsSummary() {
+            const el = document.getElementById('programs-summary');
+            if (!el) return;
+            const cycle = getCyclePrograms();
+            const next = getNextCycleProgram();
+            el.textContent = cycle.length
+                ? `Rotation : ${cycle.map(c => c.name).join(' → ')} · prochaine : ${next ? next.name : '—'} · ${state.exercises.length} exercices dans la bibliothèque.`
+                : `${state.templates.length} programme(s), ${state.exercises.length} exercices dans la bibliothèque.`;
+        }
+
         const STORAGE_KEYS = {
             EXERCISES: 'fittrack_exercises_v1',
             ACTIVE: 'fittrack_active_workout_v1',
@@ -1058,10 +2155,12 @@
             TEMPLATES: 'fittrack_templates_v1',
             BODY: 'fittrack_body_v1',
             SETTINGS: 'fittrack_settings_v1',
-            LAST_EXPORT: 'fittrack_last_export_v1'
+            LAST_EXPORT: 'fittrack_last_export_v1',
+            SCHEMA: 'fittrack_schema_version'
         };
 
         let state = {
+            schemaVersion: 1,
             activeTab: 'workout',
             selectedMuscleFilter: 'Tous',
             selectedSubMuscleFilter: 'Tous',
@@ -1570,11 +2669,13 @@
             const el = document.getElementById('rest-card');
             if (!el) return;
             const t = state.timer;
+            const fx = state.activeWorkout.exercises.length ? state.activeWorkout.exercises[resolveFocus().exIdx] : null;
+            const quickRest = (fx && fx.target && fx.target.restSec) || state.settings.restSet;
             if (!t.isRunning) {
                 el.innerHTML = `
                     <div class="flex items-center gap-2 px-4 py-3 rounded-[24px] bg-white dark:bg-slate-900">
                         <span class="text-sm font-bold text-slate-500 dark:text-slate-400 mr-auto">Repos rapide</span>
-                        <button onclick="startRestTimer(state.settings.restSet, 'Repos entre séries')" class="h-10 px-4 rounded-full bg-indigo-950/0 bg-slate-100 dark:bg-slate-800 text-sm font-bold">${formatMMSS(state.settings.restSet)}</button>
+                        <button onclick="startRestTimer(${quickRest}, 'Repos entre séries')" class="h-10 px-4 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold">${formatMMSS(quickRest)}</button>
                         <button onclick="startRestTimer(state.settings.restExercise, 'Repos entre exercices')" class="h-10 px-4 rounded-full bg-slate-100 dark:bg-slate-800 text-sm font-bold">${formatMMSS(state.settings.restExercise)}</button>
                     </div>`;
                 return;
@@ -1634,7 +2735,7 @@
             const sorted = [...state.history].sort((a, b) => new Date(b.date) - new Date(a.date));
             for (const wk of sorted) {
                 const ex = wk.exercises.find(e => e.exerciseId === exerciseId);
-                if (ex && ex.sets.length > 0) return { date: wk.date, sets: ex.sets, note: ex.note || '' };
+                if (ex && ex.sets.length > 0) return { date: wk.date, sets: ex.sets, note: ex.note || '', target: ex.target || null };
             }
             return null;
         }
@@ -1655,19 +2756,51 @@
             return { maxWeight, maxWeightReps, max1RM, maxWeightDate, max1RMDate };
         }
 
-        // Suggestion de progression : si toutes les séries de la dernière fois ont tenu les répétitions → +2,5 kg
-        function getProgressionSuggestion(exerciseId) {
+        // Fourchette de reps de l'exercice : celle de la séance en cours, sinon la dernière fois, sinon un programme
+        function findTarget(exerciseId, target) {
+            if (target && target.repsMax) return target;
+            const last = getLastPerformance(exerciseId);
+            if (last && last.target && last.target.repsMax) return last.target;
+            for (const t of state.templates) {
+                const e = (t.exercises || []).find(x => x.exerciseId === exerciseId && x.target && x.target.repsMax);
+                if (e) return e.target;
+            }
+            return null;
+        }
+
+        /**
+         * Double progression, par rapport à la dernière séance où l'exercice a été fait
+         * (les échauffements ne sont jamais enregistrés, donc jamais comptés) :
+         * - toutes les séries de travail à repsMax → +2,5 kg (polyarticulaire) ou +1 kg (isolation)
+         * - sinon → même charge, une rep de plus
+         */
+        function getProgressionSuggestion(exerciseId, target) {
             const last = getLastPerformance(exerciseId);
             if (!last) return null;
-            const sets = last.sets;
-            const topWeight = Math.max(...sets.map(s => Number(s.weight) || 0));
-            const topSets = sets.filter(s => (Number(s.weight) || 0) === topWeight);
-            const targetReps = Number(sets[0].reps) || 0;
-            const allHit = topSets.every(s => (Number(s.reps) || 0) >= targetReps) && topWeight > 0;
-            if (allHit) {
-                return { weight: topWeight + 2.5, reps: targetReps, text: `Toutes tes séries tenues : tente ${fmtKg(topWeight + 2.5)} kg` };
+            const sets = last.sets.filter(s => !s.warmup && (Number(s.reps) || 0) > 0);
+            if (sets.length === 0) return null;
+            const top = Math.max(...sets.map(s => Number(s.weight) || 0));
+            if (top <= 0) return null;
+            const topSets = sets.filter(s => (Number(s.weight) || 0) === top);
+            const def = getExerciseDef(exerciseId);
+            const inc = isCompound(def, exerciseId) ? 2.5 : 1;
+            const t = findTarget(exerciseId, target);
+
+            if (t) {
+                const allMax = sets.every(s => (Number(s.reps) || 0) >= t.repsMax);
+                if (allMax) {
+                    return { type: 'up', weight: top + inc, reps: t.repsMin, text: `↑ Passe à ${fmtKg(top + inc)} kg`, detail: `Toutes tes séries à ${t.repsMax} reps la dernière fois : on monte de ${fmtKg(inc)} kg et on repart à ${t.repsMin} reps.` };
+                }
+                const lowest = Math.min(...topSets.map(s => Number(s.reps) || 0));
+                const aim = Math.min(t.repsMax, Math.max(t.repsMin, lowest + 1));
+                return { type: 'keep', weight: top, reps: aim, text: `= Garde ${fmtKg(top)} kg, vise ${aim} reps`, detail: `Objectif : atteindre ${t.repsMax} reps sur toutes les séries avant d’augmenter.` };
             }
-            return { weight: topWeight, reps: targetReps, text: `Garde ${fmtKg(topWeight)} kg et vise ${targetReps} reps partout` };
+
+            // Sans fourchette connue : la cible est le nombre de reps de la 1re série
+            const targetReps = Number(sets[0].reps) || 0;
+            const allHit = topSets.every(s => (Number(s.reps) || 0) >= targetReps);
+            if (allHit) return { type: 'up', weight: top + inc, reps: targetReps, text: `↑ Passe à ${fmtKg(top + inc)} kg`, detail: 'Toutes tes séries tenues la dernière fois.' };
+            return { type: 'keep', weight: top, reps: targetReps, text: `= Garde ${fmtKg(top)} kg, vise ${targetReps} reps`, detail: 'Tiens toutes tes séries avant d’augmenter.' };
         }
 
         function formatShortDate(iso) {
@@ -1675,7 +2808,7 @@
         }
 
         /* ---------- Rendu « doux & arrondi » : un exercice en focus + le programme ---------- */
-        const ui = { focusEx: null, focusSet: null, showNote: false };
+        const ui = { focusEx: null, focusSet: null, showNote: false, showTips: false };
 
         function resolveFocus() {
             const list = state.activeWorkout.exercises;
@@ -1695,8 +2828,20 @@
             return { exIdx, setIdx };
         }
 
+        function toggleTips() {
+            ui.showTips = !ui.showTips;
+            renderActiveWorkout();
+        }
+
+        function setRir(exIdx, setIdx, value) {
+            const set = state.activeWorkout.exercises[exIdx].sets[setIdx];
+            set.rir = set.rir === value ? null : value;
+            saveState();
+            renderActiveWorkout();
+        }
+
         function focusExercise(exIdx) {
-            ui.focusEx = exIdx; ui.focusSet = null; ui.showNote = false;
+            ui.focusEx = exIdx; ui.focusSet = null; ui.showNote = false; ui.showTips = false;
             renderActiveWorkout();
             const card = document.getElementById('focus-card');
             if (card) card.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -1742,6 +2887,7 @@
         }
 
         function renderActiveWorkout() {
+            renderNextSession();
             document.getElementById('workout-name-input').value = state.activeWorkout.name;
             updateWorkoutControlsUI();
             renderExportReminder();
@@ -1774,7 +2920,9 @@
             const ex = list[exIdx];
             const set = ex.sets[setIdx];
             const last = getLastPerformance(ex.exerciseId);
-            const sugg = getProgressionSuggestion(ex.exerciseId);
+            const sugg = getProgressionSuggestion(ex.exerciseId, ex.target);
+            const def = getExerciseDef(ex.exerciseId);
+            const tips = tipsList(def);
             const hasWarmup = ex.sets.some(s => s.warmup);
             const inSuperset = ex.superset && exIdx < list.length - 1;
             const fromSuperset = exIdx > 0 && list[exIdx - 1].superset;
@@ -1812,16 +2960,34 @@
 
             const rpeRow = set.warmup ? '' : `
                 <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Difficulté (RPE)</span>
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1">Effort (RPE)</span>
                     ${[6, 7, 8, 9, 10].map(v => `<button onclick="setRpe(${exIdx}, ${setIdx}, ${v})" class="w-9 h-9 rounded-full text-xs font-bold ${set.rpe === v ? 'bg-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">${v}</button>`).join('')}
+                </div>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs font-bold text-slate-500 dark:text-slate-400 mr-1" title="Reps que tu aurais encore pu faire">Réserve (RIR)</span>
+                    ${[0, 1, 2, 3, 4, 5].map(v => `<button onclick="setRir(${exIdx}, ${setIdx}, ${v})" class="w-9 h-9 rounded-full text-xs font-bold ${set.rir === v ? 'bg-violet-600 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">${v}</button>`).join('')}
                 </div>`;
 
+            const suggApplied = sugg && ex.sets.filter(s => !s.warmup && !s.done).every(s => Number(s.weight) === sugg.weight && Number(s.reps) === sugg.reps);
             const lastLine = last ? `
-                <div class="flex items-center justify-between gap-2">
-                    <p class="text-xs text-slate-500 dark:text-slate-400">La dernière fois : ${last.sets.map(s => `${fmtKg(s.weight)}×${s.reps}`).join(' · ')}${sugg ? ` — <span class="font-bold text-indigo-600 dark:text-indigo-300">${sugg.text}</span>` : ''}</p>
-                    ${sugg ? `<button onclick="applySuggestion(${exIdx})" class="shrink-0 px-3 py-1.5 rounded-full bg-slate-50 dark:bg-slate-800 text-xs font-bold">Appliquer</button>` : ''}
-                </div>
+                ${sugg ? `
+                <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-[20px] ${sugg.type === 'up' ? 'bg-indigo-100 dark:bg-indigo-950' : 'bg-slate-50 dark:bg-slate-800'}">
+                    <div class="min-w-0">
+                        <p class="text-sm font-extrabold ${sugg.type === 'up' ? 'text-indigo-700 dark:text-indigo-200' : ''}">${sugg.text}</p>
+                        <p class="text-[11px] text-slate-500 dark:text-slate-400">${sugg.detail || ''}</p>
+                    </div>
+                    ${suggApplied ? '<span class="shrink-0 text-xs font-bold text-slate-500 dark:text-slate-400">Appliqué ✓</span>' : `<button onclick="applySuggestion(${exIdx})" class="shrink-0 h-9 px-3.5 rounded-full bg-white dark:bg-slate-900 text-xs font-bold">Appliquer</button>`}
+                </div>` : ''}
+                <p class="text-xs text-slate-500 dark:text-slate-400">La dernière fois (${formatShortDate(last.date)}) : ${last.sets.map(s => `${fmtKg(s.weight)}×${s.reps}${s.rir !== undefined && s.rir !== null ? ` RIR ${s.rir}` : ''}`).join(' · ')}</p>
                 ${last.note ? `<p class="text-xs italic text-slate-500 dark:text-slate-400">Note précédente : ${escapeHtml(last.note)}</p>` : ''}` : '';
+
+            const tipsPanel = ui.showTips ? `
+                <div class="rounded-[20px] bg-slate-50 dark:bg-slate-800 p-4 space-y-2.5 text-sm">
+                    ${def && def.amplitude ? `<div><p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Amplitude</p><p class="mt-0.5 leading-relaxed">${escapeHtml(def.amplitude)}</p></div>` : ''}
+                    ${tips.length ? `<div><p class="text-[11px] font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-300">Conseils</p><ul class="mt-1 space-y-1 list-disc pl-4 leading-relaxed">${tips.map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul></div>` : ''}
+                    ${def && (def.primary || []).length ? `<p class="text-xs text-slate-500 dark:text-slate-400"><strong>Muscles :</strong> ${escapeHtml(def.primary.join(', '))}${(def.secondary || []).length ? ` · <span>secondaires : ${escapeHtml(def.secondary.join(', '))}</span>` : ''}</p>` : ''}
+                    ${!def || (!def.amplitude && !tips.length) ? '<p class="text-slate-500 dark:text-slate-400">Pas de conseils pour cet exercice.</p>' : ''}
+                </div>` : '';
 
             const mainBtn = set.done
                 ? `<button onclick="toggleSetDone(${exIdx}, ${setIdx})" class="w-full h-14 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-300 text-base font-extrabold">Annuler la validation ${set.warmup ? lbl : 'série ' + lbl}</button>`
@@ -1837,7 +3003,6 @@
                     ${exIdx < list.length - 1 ? `<button onclick="toggleSuperset(${exIdx})" class="${ex.superset ? 'h-10 px-3.5 rounded-full bg-violet-600 text-white text-xs font-bold' : smallBtn}">${ex.superset ? 'Superset ✓' : 'Superset'}</button>` : ''}
                     <button onclick="startRestTimer(state.settings.restExercise, 'Repos avant prochain exercice')" class="${smallBtn}">Fin d’exercice</button>
                     ${ex.sets.length > 1 ? `<button onclick="deleteSet(${exIdx}, ${setIdx})" class="${smallBtn}">Suppr. série ${lbl}</button>` : ''}
-                    <button onclick="openExerciseTips('${ex.exerciseId}')" class="${smallBtn}">Conseils</button>
                 </div>
                 ${ui.showNote || ex.note ? `<input type="text" value="${escapeHtml(ex.note || '')}" placeholder="Note : réglage machine, sensation…" onchange="updateExerciseNote(${exIdx}, this.value)"
                     class="w-full px-4 h-11 rounded-full bg-slate-50 dark:bg-slate-800 border border-transparent focus:border-indigo-500 focus:outline-none text-sm">` : ''}`;
@@ -1848,11 +3013,16 @@
                         <div class="min-w-0">
                             <p class="text-xs font-bold text-slate-500 dark:text-slate-400">Exercice ${exIdx + 1} sur ${list.length}${ex.subMuscle ? ' · ' + escapeHtml(ex.subMuscle) : ' · ' + escapeHtml(ex.muscle)}${inSuperset || fromSuperset ? ' · <span class="text-violet-400">Superset</span>' : ''}</p>
                             <h2 class="mt-1 text-xl font-extrabold leading-snug">${escapeHtml(ex.name)}</h2>
+                            <div class="mt-2 flex items-center gap-2 flex-wrap">
+                                ${ex.target ? `<span class="px-3 py-1.5 rounded-full bg-indigo-100 dark:bg-indigo-950 text-xs font-extrabold text-indigo-700 dark:text-indigo-200">${formatTarget(ex.target)}</span>` : ''}
+                                <button onclick="toggleTips()" aria-expanded="${ui.showTips ? 'true' : 'false'}" class="h-8 px-3 rounded-full text-xs font-bold ${ui.showTips ? 'bg-slate-100 text-slate-950' : 'bg-slate-50 dark:bg-slate-800 text-slate-600 dark:text-slate-300'}">${ui.showTips ? 'Masquer les conseils' : 'Conseils'}</button>
+                            </div>
                         </div>
                         <button onclick="if (confirm('Retirer cet exercice de la séance ?')) removeExerciseFromWorkout(${exIdx})" aria-label="Retirer l’exercice" class="shrink-0 w-10 h-10 rounded-full bg-slate-50 dark:bg-slate-800 text-slate-400 hover:text-rose-400 flex items-center justify-center">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
                         </button>
                     </div>
+                    ${tipsPanel}
                     <div class="flex gap-1.5 flex-wrap">${chips}</div>
                     <div class="grid grid-cols-2 gap-2.5">
                         ${stepper('weight', 'Charge (kg)', 2.5, 'decimal')}
@@ -1877,7 +3047,7 @@
                             <span class="shrink-0 w-9 h-9 rounded-full flex items-center justify-center text-sm font-extrabold ${finished ? 'bg-indigo-600 text-white' : 'bg-slate-50 dark:bg-slate-800 text-slate-500 dark:text-slate-400'}">${finished ? '✓' : i + 1}</span>
                             <span class="min-w-0">
                                 <span class="block text-sm font-extrabold truncate">${escapeHtml(e.name)}</span>
-                                <span class="block text-xs text-slate-500 dark:text-slate-400">${finished ? 'Terminé' : `${doneN}/${work.length} séries`}${linked ? ' · Superset' : ''}${isFocus ? ' · en cours' : ''}</span>
+                                <span class="block text-xs text-slate-500 dark:text-slate-400">${finished ? 'Terminé' : `${doneN}/${work.length} séries`}${e.target ? ' · ' + (e.target.repsMin === e.target.repsMax ? e.target.repsMax : e.target.repsMin + '–' + e.target.repsMax) + ' reps' : ''}${linked ? ' · Superset' : ''}${isFocus ? ' · en cours' : ''}</span>
                             </span>
                         </button>
                         <button onclick="moveExercise(${i}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="Monter" class="w-9 h-9 rounded-full text-slate-400 disabled:opacity-25 flex items-center justify-center">
@@ -1925,6 +3095,7 @@
 
             // Avance automatiquement à la prochaine série (ou à l'exercice lié en superset)
             ui.focusSet = null;
+            const focusBefore = resolveFocus().exIdx;
             if (set.done) {
                 const prevEx = exIdx > 0 ? exercises[exIdx - 1] : null;
                 if (!set.warmup && ex.superset && exIdx < exercises.length - 1) ui.focusEx = exIdx + 1;
@@ -1972,12 +3143,15 @@
             const pairDone = prev && prev.superset ? prev.sets.filter(s => !s.warmup).every(s => s.done) : true;
 
             if (allDone && pairDone) {
-                startRestTimer(state.settings.restExercise, `Repos entre exercices (${Math.round(state.settings.restExercise / 60)} min)`);
+                startRestTimer(state.settings.restExercise, `Repos entre exercices (${formatRest(state.settings.restExercise)})`);
                 showToast('Exercice complété ! Repos lancé.', 'timer');
             } else {
-                startRestTimer(state.settings.restSet, `Repos entre séries (${Math.round(state.settings.restSet / 60)} min)`);
-                showToast('Série validée ! Repos lancé.', 'timer');
+                // Repos propre à l'exercice (programme), sinon le réglage par défaut
+                const restSec = (ex.target && ex.target.restSec) || (prev && prev.superset && prev.target && prev.target.restSec) || state.settings.restSet;
+                startRestTimer(restSec, `Repos entre séries (${formatRest(restSec)})`);
+                showToast(`Série validée ! Repos ${formatRest(restSec)}.`, 'timer');
             }
+            if (resolveFocus().exIdx !== focusBefore) { ui.showTips = false; renderActiveWorkout(); }
         }
 
         function addSet(exIdx) {
@@ -2009,7 +3183,7 @@
 
         function applySuggestion(exIdx) {
             const ex = state.activeWorkout.exercises[exIdx];
-            const sugg = getProgressionSuggestion(ex.exerciseId);
+            const sugg = getProgressionSuggestion(ex.exerciseId, ex.target);
             if (!sugg) return;
             ex.sets.forEach(s => {
                 if (!s.warmup && !s.done) { s.weight = sugg.weight; s.reps = sugg.reps; }
@@ -2140,9 +3314,11 @@
                     muscle: ex.muscle,
                     subMuscle: ex.subMuscle || '',
                     note: ex.note || '',
+                    ...(ex.target ? { target: { ...ex.target } } : {}),
                     sets: ex.sets.filter(s => s.done && !s.warmup).map(s => {
                         const o = { weight: s.weight, reps: s.reps, done: true };
                         if (s.rpe) o.rpe = s.rpe;
+                        if (s.rir !== undefined && s.rir !== null) o.rir = s.rir;
                         if (s.pr) o.pr = true;
                         return o;
                     })
@@ -2160,6 +3336,7 @@
                 startedAt: startedAtIso,
                 endedAt: endedAtIso,
                 durationSec,
+                ...(state.activeWorkout.templateId ? { templateId: state.activeWorkout.templateId } : {}),
                 exercises: validExercises
             };
 
@@ -2191,7 +3368,7 @@
             const countEl = document.getElementById('lib-workout-count');
             if (countEl) countEl.textContent = state.activeWorkout.exercises.length;
 
-            const muscles = ['Tous', 'Pectoraux', 'Dos', 'Jambes', 'Épaules', 'Bras', 'Abdos'];
+            const muscles = ['Tous', ...muscleGroups()];
             const filterContainer = document.getElementById('muscle-filters');
             filterContainer.innerHTML = muscles.map(m => {
                 const active = state.selectedMuscleFilter === m;
@@ -2236,6 +3413,7 @@
                 const matchQuery = ex.name.toLowerCase().includes(query)
                     || ex.muscle.toLowerCase().includes(query)
                     || (ex.subMuscle || '').toLowerCase().includes(query)
+                    || (ex.primary || []).join(' ').toLowerCase().includes(query)
                     || (ex.equipment || '').toLowerCase().includes(query);
                 return matchMuscle && matchSub && matchQuery;
             });
@@ -2256,10 +3434,10 @@
                                     <span class="text-[11px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-600 dark:text-indigo-300">${escapeHtml(ex.muscle)}</span>
                                     ${ex.subMuscle ? `<span class="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-violet-50 dark:bg-violet-500/15 text-violet-700 dark:text-violet-300">${escapeHtml(ex.subMuscle)}</span>` : ''}
                                 </div>
-                                <span class="text-xs font-medium text-slate-400">${escapeHtml(ex.equipment || 'Libre')}</span>
+                                <span class="text-xs font-medium text-slate-400">${escapeHtml(ex.equipment || (ex.secondary && ex.secondary.length ? '+ ' + ex.secondary.slice(0, 2).join(', ') : 'Libre'))}</span>
                             </div>
                             <h3 class="text-base font-extrabold">${escapeHtml(ex.name)}</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2">${escapeHtml(ex.tips.execution)}</p>
+                            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 line-clamp-2">${escapeHtml(exerciseSummary(ex))}</p>
                         </div>
                         <div class="flex items-center gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
                             <button onclick="openExerciseTips('${ex.id}')" class="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-xs font-bold text-slate-700 dark:text-slate-200 transition-colors flex items-center justify-center gap-1.5">
@@ -2318,8 +3496,30 @@
             if (!ex) return;
 
             const subLabel = ex.subMuscle ? ` • ${ex.subMuscle}` : '';
-            document.getElementById('tips-modal-muscle').textContent = `${ex.muscle}${subLabel} • ${ex.equipment || 'Libre'}`;
+            document.getElementById('tips-modal-muscle').textContent = `${ex.muscle}${subLabel}${ex.equipment ? ' • ' + ex.equipment : ''}`;
             document.getElementById('tips-modal-title').textContent = ex.name;
+
+            const addBtnEl = document.getElementById('tips-modal-add-btn');
+            addBtnEl.onclick = () => { addExerciseToWorkout(ex.id); closeModal('tips-modal'); };
+
+            if (Array.isArray(ex.tips) || ex.amplitude) {
+                document.getElementById('tips-modal-body').innerHTML = `
+                    ${ex.amplitude ? `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Amplitude complète</p>
+                        <p class="text-slate-700 dark:text-slate-300 leading-relaxed">${escapeHtml(ex.amplitude)}</p>
+                    </div>` : ''}
+                    <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Conseils d’exécution</p>
+                        <ul class="list-disc pl-4 space-y-1 text-slate-700 dark:text-slate-300 leading-relaxed">${tipsList(ex).map(t => `<li>${escapeHtml(t)}</li>`).join('')}</ul>
+                    </div>
+                    ${(ex.primary || []).length ? `<div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-1">
+                        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600 dark:text-indigo-400">Muscles</p>
+                        <p class="text-slate-700 dark:text-slate-300"><strong>Principaux :</strong> ${escapeHtml(ex.primary.join(', '))}</p>
+                        ${(ex.secondary || []).length ? `<p class="text-slate-700 dark:text-slate-300"><strong>Secondaires :</strong> ${escapeHtml(ex.secondary.join(', '))}</p>` : ''}
+                    </div>` : ''}`;
+                openModal('tips-modal');
+                return;
+            }
 
             document.getElementById('tips-modal-body').innerHTML = `
                 <div class="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 space-y-1">
@@ -2366,6 +3566,7 @@
                 id: 'custom-' + Date.now(),
                 name,
                 muscle: document.getElementById('custom-ex-muscle').value,
+                muscleGroup: document.getElementById('custom-ex-muscle').value,
                 subMuscle: document.getElementById('custom-ex-submuscle').value.trim(),
                 equipment: document.getElementById('custom-ex-equip').value.trim() || 'Libre',
                 tips: {
@@ -2584,7 +3785,7 @@
                     labels: Object.keys(muscleCounts),
                     datasets: [{
                         data: Object.values(muscleCounts),
-                        backgroundColor: ['#c9667f', '#b08a3e', '#9c5a80', '#d4bfc2', '#9b2c47', '#7f9c8a'],
+                        backgroundColor: ['#c9667f', '#b08a3e', '#9c5a80', '#d4bfc2', '#9b2c47', '#7f9c8a', '#e6d0a0', '#8f7a7f', '#6b3a55', '#dd94a5'],
                         borderWidth: 0
                     }]
                 },
@@ -2699,7 +3900,7 @@
                                             </div>
                                             <span class="text-slate-500 dark:text-slate-400 whitespace-nowrap font-semibold">${ex.sets.length} séries • Max ${fmtKg(bestSet.weight)} kg × ${bestSet.reps}</span>
                                         </div>
-                                        <p class="text-slate-500 dark:text-slate-400">${ex.sets.map(s => `${fmtKg(s.weight)}×${s.reps}${s.rpe ? ` @${s.rpe}` : ''}${s.pr ? ' 🏆' : ''}`).join(' · ')}</p>
+                                        <p class="text-slate-500 dark:text-slate-400">${ex.sets.map(s => `${fmtKg(s.weight)}×${s.reps}${s.rpe ? ` @${s.rpe}` : ''}${s.rir !== undefined && s.rir !== null ? ` RIR ${s.rir}` : ''}${s.pr ? ' 🏆' : ''}`).join(' · ')}</p>
                                         ${ex.note ? `<p class="italic text-slate-500 dark:text-slate-400">📝 ${escapeHtml(ex.note)}</p>` : ''}
                                     </div>
                                 `;
@@ -2717,6 +3918,7 @@
             if (typeof ui !== 'undefined') { ui.focusEx = null; ui.focusSet = null; }
             state.activeWorkout = {
                 name: wk.name,
+                ...(wk.templateId ? { templateId: wk.templateId } : {}),
                 status: 'idle',
                 startedAt: null,
                 lastResumeAt: null,
@@ -2726,6 +3928,7 @@
                     name: ex.name,
                     muscle: ex.muscle,
                     subMuscle: ex.subMuscle || '',
+                    ...(ex.target ? { target: { ...ex.target } } : {}),
                     sets: ex.sets.map(s => ({ weight: s.weight, reps: s.reps, done: false }))
                 }))
             };
@@ -2766,6 +3969,7 @@
                     muscle: ex.muscle,
                     subMuscle: ex.subMuscle || '',
                     superset: !!ex.superset,
+                    ...(ex.target ? { target: { ...ex.target } } : {}),
                     sets: ex.sets.filter(s => !s.warmup).map(s => ({ weight: s.weight, reps: s.reps }))
                 }))
             };
@@ -2791,13 +3995,28 @@
                 startedAt: null,
                 lastResumeAt: null,
                 accumulatedSec: 0,
+                templateId: tpl.id,
                 exercises: tpl.exercises.map(ex => {
                     const last = getLastPerformance(ex.exerciseId);
-                    const sets = ex.sets.map((s, i) => {
+                    const def = getExerciseDef(ex.exerciseId);
+                    const target = ex.target ? { ...ex.target } : null;
+                    const count = target ? target.sets : Math.max(1, (ex.sets || []).length);
+                    const base = (ex.sets && ex.sets.length) ? ex.sets : [{ weight: 0, reps: target ? target.repsMin : 10 }];
+                    // Préremplit chaque série avec la charge (et les reps) de la dernière fois
+                    const sets = Array.from({ length: count }, (_, i) => {
                         const ref = last && last.sets[Math.min(i, last.sets.length - 1)];
-                        return { weight: ref ? ref.weight : s.weight, reps: ref ? ref.reps : s.reps, done: false };
+                        const b = base[Math.min(i, base.length - 1)];
+                        return { weight: ref ? ref.weight : b.weight, reps: ref ? ref.reps : (target ? target.repsMin : b.reps), done: false };
                     });
-                    return { exerciseId: ex.exerciseId, name: ex.name, muscle: ex.muscle, subMuscle: ex.subMuscle || '', superset: !!ex.superset, sets };
+                    return {
+                        exerciseId: ex.exerciseId,
+                        name: def ? def.name : ex.name,
+                        muscle: def ? def.muscle : ex.muscle,
+                        subMuscle: (def ? def.subMuscle : ex.subMuscle) || '',
+                        superset: !!ex.superset,
+                        ...(target ? { target } : {}),
+                        sets
+                    };
                 })
             };
             saveState();
@@ -2820,10 +4039,12 @@
                 el.innerHTML = `<p class="text-xs text-slate-500 dark:text-slate-400">Aucun programme. Compose une séance puis touche <strong>« 💾 Enregistrer comme programme »</strong> dans l’onglet Séance.</p>`;
                 return;
             }
-            el.innerHTML = state.templates.map(t => `
+            const next = getNextCycleProgram();
+            const ordered = [...getCyclePrograms(), ...state.templates.filter(t => !(Number(t.order) > 0))];
+            el.innerHTML = ordered.map(t => `
                 <div class="flex items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60">
                     <div class="min-w-0">
-                        <p class="font-bold text-sm truncate">${escapeHtml(t.name)}</p>
+                        <p class="font-bold text-sm truncate">${escapeHtml(t.name)}${t.type ? ` <span class="text-[11px] font-semibold text-slate-500 dark:text-slate-400">· ${escapeHtml(t.type)}</span>` : ''}${next && next.id === t.id ? ' <span class="ml-1 px-2 py-0.5 rounded-full bg-indigo-600 text-white text-[10px] font-bold">Prochaine</span>' : ''}</p>
                         <p class="text-[11px] text-slate-500 dark:text-slate-400 truncate">${t.exercises.map(e => escapeHtml(e.name)).join(' • ')}</p>
                     </div>
                     <div class="flex items-center gap-1 shrink-0">
@@ -3052,6 +4273,7 @@
             return {
                 app: 'FitTrack',
                 version: 1,
+                schemaVersion: SCHEMA_VERSION,
                 exportedAt: new Date().toISOString(),
                 exercises: state.exercises,
                 activeWorkout: state.activeWorkout,
@@ -3120,6 +4342,12 @@
                     if (Array.isArray(data.templates)) state.templates = data.templates;
                     if (Array.isArray(data.body)) state.body = data.body;
                     if (data.settings && typeof data.settings === 'object') state.settings = { ...state.settings, ...data.settings };
+                    // Sauvegarde d'avant le programme Haut/Bas : on le complète sans rien écraser
+                    if (!(Number(data.schemaVersion) >= 2)) {
+                        state.exercises.forEach(e => { if (!e.muscleGroup && e.muscle) e.muscleGroup = e.muscle; });
+                        const missing = PROGRAM_DATA_V1.programs.some(p => !state.templates.some(t => t.id === p.id));
+                        if (missing) importProgramData(PROGRAM_DATA_V1);
+                    }
                     saveState();
                     showToast('Sauvegarde restaurée !', 'success');
                     switchTab(state.activeTab);
@@ -3220,7 +4448,7 @@
             const el = document.getElementById('weekly-volume');
             const since = Date.now() - 7 * 86400000;
             const counts = {};
-            ['Pectoraux', 'Dos', 'Jambes', 'Épaules', 'Bras', 'Abdos'].forEach(m => counts[m] = 0);
+            ['Pectoraux', 'Dos', 'Épaules', 'Jambes', 'Abdos'].forEach(m => counts[m] = 0);
             state.history.forEach(wk => {
                 if (new Date(wk.startedAt || wk.date).getTime() < since) return;
                 wk.exercises.forEach(ex => {
@@ -3324,6 +4552,7 @@
             document.getElementById('set-iphone-timer').checked = !!state.settings.iphoneTimer;
             document.getElementById('set-shortcut-name').value = state.settings.shortcutName;
             document.getElementById('shortcut-name-hint').textContent = state.settings.shortcutName;
+            renderProgramsSummary();
             renderBodyChart();
             renderBodyList();
             requestPersistentStorage();
@@ -3425,6 +4654,7 @@
         // Lancement de l'application au chargement du DOM
         window.addEventListener('DOMContentLoaded', () => {
             loadState();
+            migrateState();
             startWorkoutClock();
             switchTab('workout');
             requestPersistentStorage();
